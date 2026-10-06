@@ -1,0 +1,6 @@
+fastapi
+uvicorn[standard]
+websockets
+torch
+torchvision
+deep-translator

@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EMO Companion Robot - Commercial Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex">
+
+    <!-- LOGIN / REGISTER SCREEN OVERLAY -->
+    <div id="login-modal" class="fixed inset-0 bg-slate-950/90 z-50 flex items-center justify-center">
+        <div class="bg-slate-900 border border-slate-800 p-8 rounded-2xl w-96 shadow-2xl space-y-5">
+            <div class="text-center">
+                <div class="bg-blue-600 inline-block p-3 rounded-2xl text-2xl mb-2">🤖</div>
+                <h2 id="modal-title" class="text-xl font-bold">EMO Robot Client Portal</h2>
+                <p id="modal-subtitle" class="text-xs text-slate-400">Sign in to control your companion robot</p>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label class="text-xs text-slate-400 block mb-1">Username</label>
+                    <input id="login-user" type="text" placeholder="Enter username" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-blue-500">
+                </div>
+                <div>
+                    <label class="text-xs text-slate-400 block mb-1">Password</label>
+                    <input id="login-pass" type="password" placeholder="Enter password" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-blue-500">
+                </div>
+                
+                <button id="auth-btn" onclick="handleAuth()" class="w-full bg-blue-600 hover:bg-blue-500 text-white py-2.5 rounded-xl text-sm font-semibold transition">Sign In</button>
+                
+                <p id="auth-error" class="text-xs text-red-400 text-center hidden">Error message goes here</p>
+                
+                <div class="text-center pt-2 border-t border-slate-800">
+                    <button onclick="toggleAuthMode()" id="toggle-mode-btn" class="text-xs text-blue-400 hover:underline">Need an account? Register here</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar Navigation -->
+    <aside class="w-64 bg-slate-900 border-r border-slate-800 flex flex-col justify-between p-4">
+        <div>
+            <div class="flex items-center space-x-3 mb-8">
+                <div class="bg-blue-600 p-2 rounded-xl text-xl font-bold">🤖</div>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight">EMO Robot</h1>
+                    <p class="text-xs text-slate-400">Commercial Cloud Portal</p>
+                </div>
+            </div>
+            <nav class="space-y-2">
+                <button onclick="switchTab('dashboard')" id="nav-dashboard" class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg bg-blue-600 text-white font-medium transition"><span>🏠</span><span>Dashboard</span></button>
+                <button onclick="switchTab('vision')" id="nav-vision" class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition"><span>👁️️</span><span>Vision & AI</span></button>
+                <button onclick="switchTab('settings')" id="nav-settings" class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition"><span>⚙️</span><span>Settings</span></button>
+                <button onclick="switchTab('admin')" id="nav-admin" class="w-full hidden items-center space-x-3 px-3 py-2.5 rounded-lg text-amber-400 hover:bg-slate-800 transition border border-amber-500/30"><span>🛡️</span><span>Admin Panel</span></button>
+            </nav>
+        </div>
+        <div class="text-xs text-slate-500 text-center">
+            RTX 5060 Accelerated
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 p-8 overflow-y-auto">
+        <header class="flex justify-between items-center mb-8 bg-slate-900 p-4 rounded-2xl border border-slate-800">
+            <div>
+                <h2 id="header-title" class="text-xl font-bold">Live Control Dashboard</h2>
+                <p id="header-subtitle" class="text-xs text-slate-400">Real-time telemetry and multilingual bridge</p>
+            </div>
+            <div class="flex items-center space-x-3">
+                <span id="connection-status" class="px-3 py-1 bg-red-900/50 text-red-400 text-xs rounded-full border border-red-700">Disconnected</span>
+                <span id="current-user-badge" class="text-sm font-semibold bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-700">Client</span>
+                <button onclick="handleLogout()" class="bg-red-950 hover:bg-red-900 text-red-400 text-xs px-3 py-2 rounded-xl border border-red-800 transition">Logout</button>
+            </div>
+        </header>
+
+        <!-- DASHBOARD VIEW -->
+        <div id="view-dashboard" class="space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 space-y-6">
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+                        <h3 class="font-semibold text-sm text-slate-400 mb-3 flex items-center justify-between">
+                            <span>LIVE ROBOT VIEW & EXPRESSION</span>
+                            <span class="text-emerald-400 text-xs bg-emerald-950 px-2 py-0.5 rounded border border-emerald-800">Online 1080p</span>
+                        </h3>
+                        <div class="bg-black rounded-xl h-56 flex flex-col items-center justify-center border border-slate-800 relative overflow-hidden mb-4">
+                            <div class="flex space-x-12 mb-4">
+                                <div id="eye-left" class="w-10 h-10 bg-cyan-400 rounded-full animate-pulse shadow-[0_0_15px_#22d3ee]"></div>
+                                <div id="eye-right" class="w-10 h-10 bg-cyan-400 rounded-full animate-pulse shadow-[0_0_15px_#22d3ee]"></div>
+                            </div>
+                            <p id="expression-status-text" class="text-xs text-slate-400 font-mono">Current State: NEUTRAL</p>
+                        </div>
+                        <div class="grid grid-cols-3 gap-3">
+                            <button onclick="setExpression('happy')" class="bg-emerald-950 hover:bg-emerald-900 text-emerald-300 border border-emerald-800 py-2 rounded-xl text-xs font-semibold transition">😊 Happy</button>
+                            <button onclick="setExpression('curious')" class="bg-amber-950 hover:bg-amber-900 text-amber-300 border border-amber-800 py-2 rounded-xl text-xs font-semibold transition">🤔 Curious</button>
+                            <button onclick="setExpression('processing')" class="bg-blue-950 hover:bg-blue-900 text-blue-300 border border-blue-800 py-2 rounded-xl text-xs font-semibold transition">⚡ Processing</button>
+                        </div>
+                    </div>
+
+                    <!-- Multilingual Translator Widget -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+                        <h3 class="font-semibold text-sm text-slate-400 mb-3">🌐 MULTILINGUAL ROBOT TRANSLATOR</h3>
+                        <div class="space-y-3">
+                            <input id="translate-input" type="text" placeholder="Type any text in English, Nepali, or Korean..." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-blue-500">
+                            <div class="flex space-x-3">
+                                <select id="target-lang" class="bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-sm focus:outline-none">
+                                    <option value="english">Translate to English</option>
+                                    <option value="nepali">Translate to Nepali (नेपाली)</option>
+                                    <option value="korean">Translate to Korean (한국어)</option>
+                                </select>
+                                <button onclick="sendTranslation()" class="bg-blue-600 hover:bg-blue-500 text-white px-5 py-2 rounded-xl text-sm font-medium transition">Translate</button>
+                            </div>
+                            <div class="mt-3 p-3 bg-slate-950 rounded-xl border border-slate-800 text-sm">
+                                <span class="text-xs text-slate-500 block mb-1">Result:</span>
+                                <p id="translation-output" class="text-emerald-400 font-medium">Awaiting input...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- System Logs -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col">
+                    <h3 class="font-semibold text-sm text-slate-400 mb-3">📋 REAL-TIME SYSTEM LOGS</h3>
+                    <div id="logs-container" class="flex-1 bg-slate-950 rounded-xl p-3 font-mono text-xs text-slate-300 space-y-2 overflow-y-auto h-96 border border-slate-800">
+                        <p class="text-slate-500">[System] Initializing commercial portal...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- VISION VIEW -->
+        <div id="view-vision" class="space-y-6 hidden">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+                <h3 class="text-lg font-bold mb-4">👁️ AI Vision & Object Detection (YOLO11n + InsightFace)</h3>
+                <p class="text-slate-400 text-sm mb-6">Real-time neural pipeline running on RTX 5060 for facial recognition and object tracking.</p>
+            </div>
+        </div>
+
+        <!-- SETTINGS VIEW -->
+        <div id="view-settings" class="space-y-6 hidden">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+                <h3 class="text-lg font-bold mb-4">⚙️ Customer Profile & Configuration</h3>
+                <p class="text-slate-400 text-sm mb-6">Manage your active robot instance and account security parameters.</p>
+                <div class="bg-slate-950 p-4 rounded-xl border border-slate-800">
+                    <p class="text-sm font-medium">Active Session: <span id="settings-username" class="text-blue-400">Sushant</span></p>
+                    <p class="text-xs text-slate-400 mt-1">Role Privilege: <span id="settings-role" class="text-emerald-400">Administrator</span></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ADMIN PANEL VIEW -->
+        <div id="view-admin" class="space-y-6 hidden">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+                <h3 class="text-lg font-bold mb-2 text-amber-400">🛡 System Administration Panel</h3>
+                <p class="text-slate-400 text-sm mb-6">Restricted area. Manage registered clients and system overrides.</p>
+                
+                <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 space-y-4">
+                    <h4 class="font-semibold text-sm text-slate-300">Registered Portal Users</h4>
+                    <div id="admin-user-list" class="space-y-2 font-mono text-xs">
+                        <p class="text-slate-500">Loading user database...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        let socket = null;
+        let isRegistering = false;
+        let currentUserRole = 'customer';
+
+        function toggleAuthMode() {
+            isRegistering = !isRegistering;
+            const title = document.getElementById("modal-title");
+            const subtitle = document.getElementById("modal-subtitle");
+            const btn = document.getElementById("auth-btn");
+            const toggleBtn = document.getElementById("toggle-mode-btn");
+            const errorText = document.getElementById("auth-error");
+
+            errorText.classList.add("hidden");
+
+            if (isRegistering) {
+                title.textContent = "Create New Account";
+                subtitle.textContent = "Register a new client ID";
+                btn.textContent = "Sign Up";
+                toggleBtn.textContent = "Already have an account? Sign In";
+            } else {
+                title.textContent = "EMO Robot Client Portal";
+                subtitle.textContent = "Sign in to control your companion robot";
+                btn.textContent = "Sign In";
+                toggleBtn.textContent = "Need an account? Register here";
+            }
+        }
+
+        async function handleAuth() {
+            const user = document.getElementById("login-user").value;
+            const pass = document.getElementById("login-pass").value;
+            const errorText = document.getElementById("auth-error");
+
+            if (!user || !pass) {
+                errorText.textContent = "Please fill in all fields.";
+                errorText.classList.remove("hidden");
+                return;
+            }
+
+            const endpoint = isRegistering ? '/api/register' : '/api/login';
+
+            try {
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({username: user, password: pass})
+                });
+                const data = await response.json();
+                
+                if (response.ok) {
+                    document.getElementById("login-modal").classList.add("hidden");
+                    
+                    // Save JWT token to local storage
+                    localStorage.setItem("emo_token", data.access_token);
+                    
+                    currentUserRole = data.role;
+                    document.getElementById("current-user-badge").textContent = `${data.username} (${data.role.toUpperCase()})`;
+                    document.getElementById("settings-username").textContent = data.username;
+                    document.getElementById("settings-role").textContent = data.role.toUpperCase();
+
+                    if (data.role === 'admin') {
+                        document.getElementById("nav-admin").classList.remove("hidden");
+                        document.getElementById("nav-admin").classList.add("flex");
+                        fetchAdminUsers();
+                    } else {
+                        document.getElementById("nav-admin").classList.add("hidden");
+                        document.getElementById("nav-admin").classList.remove("flex");
+                    }
+
+                    initWebSocket();
+                } else {
+                    errorText.textContent = data.detail || "Authentication failed.";
+                    errorText.classList.remove("hidden");
+                }
+            } catch (err) {
+                errorText.textContent = "Server connection error.";
+                errorText.classList.remove("hidden");
+            }
+        }
+
+        async function fetchAdminUsers() {
+            try {
+                const res = await fetch('/api/users');
+                const users = await res.json();
+                const container = document.getElementById("admin-user-list");
+                container.innerHTML = "";
+                
+                users.forEach(u => {
+                    const div = document.createElement("div");
+                    div.className = "flex justify-between items-center bg-slate-900 p-2.5 rounded-lg border border-slate-800";
+                    div.innerHTML = `<span>👤 ${u.username}</span> <span class="px-2 py-0.5 rounded text-[10px] ${u.role === 'admin' ? 'bg-amber-950 text-amber-400 border border-amber-800' : 'bg-blue-950 text-blue-400 border border-blue-800'}">${u.role.toUpperCase()}</span>`;
+                    container.appendChild(div);
+                });
+            } catch (e) {
+                console.error("Failed to load users");
+            }
+        }
+
+        function handleLogout() {
+            if (socket) socket.close();
+            localStorage.removeItem("emo_token");
+            document.getElementById("login-modal").classList.remove("hidden");
+        }
+
+        function initWebSocket() {
+            const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            socket = new WebSocket(`${wsProtocol}//${window.location.host}/ws`);
+
+            const statusBadge = document.getElementById("connection-status");
+            const logsContainer = document.getElementById("logs-container");
+
+            socket.onopen = () => {
+                statusBadge.textContent = "Connected";
+                statusBadge.className = "px-3 py-1 bg-emerald-950 text-emerald-400 text-xs rounded-full border border-emerald-800";
+                appendLog("Connected to secure commercial WebSocket channel.");
+            };
+
+            socket.onclose = () => {
+                statusBadge.textContent = "Disconnected";
+                statusBadge.className = "px-3 py-1 bg-red-900/50 text-red-400 text-xs rounded-full border border-red-700";
+                appendLog("Disconnected from server.");
+            };
+
+            socket.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                if (data.type === "translation") {
+                    document.getElementById("translation-output").textContent = data.result;
+                    appendLog(`Translated to ${data.lang}: ${data.result}`);
+                } else if (data.log) {
+                    appendLog(data.log);
+                }
+            };
+        }
+
+        function sendTranslation() {
+            if (!socket || socket.readyState !== WebSocket.OPEN) return;
+            const text = document.getElementById("translate-input").value;
+            const lang = document.getElementById("target-lang").value;
+            if (!text) return;
+
+            socket.send(JSON.stringify({
+                action: "translate",
+                text: text,
+                lang: lang
+            }));
+            appendLog(`Requested translation for: "${text}" -> ${lang}`);
+        }
+
+        function setExpression(expressionName) {
+            if (!socket || socket.readyState !== WebSocket.OPEN) return;
+            socket.send(JSON.stringify({
+                action: "set_expression",
+                expression: expressionName
+            }));
+            
+            const leftEye = document.getElementById("eye-left");
+            const rightEye = document.getElementById("eye-right");
+            const statusText = document.getElementById("expression-status-text");
+
+            statusText.textContent = `Current State: ${expressionName.toUpperCase()}`;
+            
+            if (expressionName === 'happy') {
+                leftEye.className = "w-10 h-6 bg-emerald-400 rounded-t-full animate-pulse shadow-[0_0_15px_#34d399]";
+                rightEye.className = "w-10 h-6 bg-emerald-400 rounded-t-full animate-pulse shadow-[0_0_15px_#34d399]";
+            } else if (expressionName === 'curious') {
+                leftEye.className = "w-12 h-12 bg-amber-400 rounded-full animate-pulse shadow-[0_0_15px_#fbbf24]";
+                rightEye.className = "w-8 h-8 bg-amber-400 rounded-full animate-pulse shadow-[0_0_15px_#fbbf24]";
+            } else {
+                leftEye.className = "w-10 h-10 bg-cyan-400 rounded-full animate-pulse shadow-[0_0_15px_#22d3ee]";
+                rightEye.className = "w-10 h-10 bg-cyan-400 rounded-full animate-pulse shadow-[0_0_15px_#22d3ee]";
+            }
+        }
+
+        function appendLog(message) {
+            const logsContainer = document.getElementById("logs-container");
+            const p = document.createElement("p");
+            p.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            logsContainer.appendChild(p);
+            logsContainer.scrollTop = logsContainer.scrollHeight;
+        }
+
+        function switchTab(tabName) {
+            document.getElementById('view-dashboard').classList.add('hidden');
+            document.getElementById('view-vision').classList.add('hidden');
+            document.getElementById('view-settings').classList.add('hidden');
+            document.getElementById('view-admin').classList.add('hidden');
+
+            document.getElementById('nav-dashboard').className = "w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition";
+            document.getElementById('nav-vision').className = "w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition";
+            document.getElementById('nav-settings').className = "w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition";
+            
+            const adminNav = document.getElementById('nav-admin');
+            if (adminNav) {
+                adminNav.className = adminNav.className.replace("bg-amber-600 text-white font-medium", "text-amber-400");
+            }
+
+            if (tabName === 'dashboard') {
+                document.getElementById('view-dashboard').classList.remove('hidden');
+                document.getElementById('nav-dashboard').className = "w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg bg-blue-600 text-white font-medium transition";
+            } else if (tabName === 'vision') {
+                document.getElementById('view-vision').classList.remove('hidden');
+                document.getElementById('nav-vision').className = "w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg bg-blue-600 text-white font-medium transition";
+            } else if (tabName === 'settings') {
+                document.getElementById('view-settings').classList.remove('hidden');
+                document.getElementById('nav-settings').className = "w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg bg-blue-600 text-white font-medium transition";
+            } else if (tabName === 'admin') {
+                document.getElementById('view-admin').classList.remove('hidden');
+                if (adminNav) {
+                    adminNav.className = "w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg bg-amber-600 text-white font-medium transition border border-amber-500";
+                }
+            }
+        }
+    </script>
+</body>
+</html>
