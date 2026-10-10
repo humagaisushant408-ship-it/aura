@@ -18,8 +18,9 @@ init_db()
 
 app = FastAPI(title="EMO Robot Commercial Backend with JWT")
 
+# Absolute path resolution for frontend static files
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-FRONTEND_DIR = os.path.join(os.path.dirname(BASE_DIR), "frontend")
+FRONTEND_DIR = os.path.abspath(os.path.join(BASE_DIR, "../frontend"))
 
 app.mount("/static", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
 

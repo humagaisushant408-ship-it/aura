@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EMO OS // Hardware Command Control</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-[#050507] text-zinc-200 font-mono min-h-screen flex selection:bg-zinc-800 selection:text-white">
+
+    <!-- Sidebar injected dynamically -->
+    <div id="sidebar-container"></div>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 p-8 overflow-y-auto">
+        <!-- Header injected dynamically -->
+        <div id="header-container"></div>
+
+        <!-- DASHBOARD VIEW -->
+        <div id="view-dashboard" class="space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 space-y-6">
+                    <!-- Robot Control Box -->
+                    <div class="bg-[#0a0c10] border border-zinc-800/80 rounded-xl p-6 shadow-xl relative overflow-hidden">
+                        <div class="flex items-center justify-between pb-4 mb-4 border-b border-zinc-800/80 text-xs">
+                            <span class="text-zinc-400 font-bold tracking-wider">OPTICAL SUBSYSTEM // FEED</span>
+                            <span class="text-emerald-400 bg-emerald-950/60 px-2.5 py-0.5 border border-emerald-900 rounded text-[10px]">1080p // 60 FPS</span>
+                        </div>
+
+                        <div class="bg-black rounded-lg h-60 flex flex-col items-center justify-center border border-zinc-800 relative mb-5 shadow-inner">
+                            <div class="absolute inset-0 bg-[linear-gradient(to_right,#18181b_1px,transparent_1px),linear-gradient(to_bottom,#18181b_1px,transparent_1px)] bg-[size:2rem_2rem] opacity-20"></div>
+                            <div class="flex space-x-14 mb-4 z-10">
+                                <div id="eye-left" class="w-10 h-10 bg-cyan-400 rounded-full shadow-[0_0_15px_#22d3ee] transition-all duration-200"></div>
+                                <div id="eye-right" class="w-10 h-10 bg-cyan-400 rounded-full shadow-[0_0_15px_#22d3ee] transition-all duration-200"></div>
+                            </div>
+                            <p id="expression-status-text" class="text-xs text-zinc-400 tracking-wider z-10 bg-zinc-950/80 px-3 py-1 rounded border border-zinc-800">STATE: NEUTRAL</p>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-3">
+                            <button onclick="setExpression('happy')" class="bg-zinc-900 hover:bg-zinc-800 text-emerald-400 border border-zinc-800 hover:border-emerald-700/60 py-2.5 rounded-lg text-xs font-semibold transition shadow-sm">😊 HAPPY</button>
+                            <button onclick="setExpression('curious')" class="bg-zinc-900 hover:bg-zinc-800 text-amber-400 border border-zinc-800 hover:border-amber-700/60 py-2.5 rounded-lg text-xs font-semibold transition shadow-sm">🤔 CURIOUS</button>
+                            <button onclick="setExpression('processing')" class="bg-zinc-900 hover:bg-zinc-800 text-blue-400 border border-zinc-800 hover:border-blue-700/60 py-2.5 rounded-lg text-xs font-semibold transition shadow-sm">⚡ PROCESSING</button>
+                        </div>
+                    </div>
+
+                    <!-- Translator Widget -->
+                    <div class="bg-[#0a0c10] border border-zinc-800/80 rounded-xl p-6 shadow-xl">
+                        <div class="text-xs text-zinc-400 font-bold pb-3 mb-4 border-b border-zinc-800/80">NEURAL TRANSLATOR MODULE</div>
+                        <div class="space-y-4">
+                            <input id="translate-input" type="text" placeholder="Type text in English, Nepali, or Korean..." class="w-full bg-zinc-900/80 border border-zinc-800 rounded-lg px-4 py-3 text-xs text-zinc-100 focus:outline-none focus:border-cyan-500 transition shadow-inner">
+                            <div class="flex space-x-3">
+                                <select id="target-lang" class="bg-zinc-900/80 border border-zinc-800 rounded-lg px-4 py-2.5 text-xs text-zinc-300 focus:outline-none">
+                                    <option value="english">Translate to English</option>
+                                    <option value="nepali">Translate to Nepali (नेपाली)</option>
+                                    <option value="korean">Translate to Korean (한국어)</option>
+                                </select>
+                                <button onclick="sendTranslation()" class="bg-zinc-100 hover:bg-white text-black px-6 py-2.5 rounded-lg text-xs font-bold transition shadow-sm">Execute</button>
+                            </div>
+                            <div class="p-3.5 bg-zinc-900/50 rounded-lg border border-zinc-800 text-xs">
+                                <span class="text-[10px] text-zinc-500 block mb-1">TRANSLATION OUTPUT:</span>
+                                <p id="translation-output" class="text-cyan-400">Awaiting input stream...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- System Logs -->
+                <div class="bg-[#0a0c10] border border-zinc-800/80 rounded-xl p-6 shadow-xl flex flex-col">
+                    <div class="text-xs text-zinc-400 font-bold pb-3 mb-4 border-b border-zinc-800/80">SYSTEM TELEMETRY LOGS</div>
+                    <div id="logs-container" class="flex-1 bg-black rounded-lg p-3 text-[11px] text-zinc-400 space-y-2 overflow-y-auto h-[480px] border border-zinc-800 shadow-inner">
+                        <p class="text-zinc-600">[00:00:00] Initializing EMO hardware kernel...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- VISION VIEW -->
+        <div id="view-vision" class="space-y-6 hidden">
+            <div class="bg-[#0a0c10] border border-zinc-800/80 rounded-xl p-8 shadow-xl">
+                <h3 class="text-sm font-bold text-zinc-200 mb-2">COMPUTER VISION PIPELINE (YOLO11n + InsightFace)</h3>
+                <p class="text-zinc-500 text-xs mb-6">Inference stream running on tensor silicon.</p>
+                <div class="bg-black rounded-lg border border-zinc-800 h-96 flex items-center justify-center">
+                    <p class="text-zinc-600 text-xs animate-pulse">NO CAMERA SIGNAL DETECTED</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- SETTINGS VIEW -->
+        <div id="view-settings" class="space-y-6 hidden">
+            <div class="bg-[#0a0c10] border border-zinc-800/80 rounded-xl p-8 shadow-xl">
+                <h3 class="text-sm font-bold text-zinc-200 mb-4">NODE CONFIGURATION</h3>
+                <div class="bg-zinc-900/80 border border-zinc-800 p-5 rounded-lg space-y-2 text-xs">
+                    <p>ACTIVE OPERATOR: <span id="settings-username" class="text-cyan-400">User</span></p>
+                    <p>PRIVILEGE TIER: <span id="settings-role" class="text-emerald-400">CUSTOMER</span></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ADMIN PANEL VIEW -->
+        <div id="view-admin" class="space-y-6 hidden">
+            <div class="bg-[#0a0c10] border border-zinc-800/80 rounded-xl p-8 shadow-xl">
+                <h3 class="text-sm font-bold text-amber-400 mb-2">ROOT ADMINISTRATION CONSOLE</h3>
+                <p class="text-zinc-500 text-xs mb-6">Restricted multi-tenant management interface.</p>
+                <div class="bg-zinc-900/80 border border-zinc-800 p-5 rounded-lg space-y-4">
+                    <h4 class="text-xs font-semibold text-zinc-300">REGISTERED CLIENT NODES</h4>
+                    <div id="admin-user-list" class="space-y-2 text-xs">
+                        <p class="text-zinc-600">Querying enterprise database...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        let socket = null;
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            const token = localStorage.getItem("emo_token");
+            const username = localStorage.getItem("emo_username") || "User";
+            const role = localStorage.getItem("emo_role") || "customer";
+
+            if (!token) {
+                window.location.href = "/static/index.html";
+                return;
+            }
+
+            try {
+                const sidebarRes = await fetch('/static/components/sidebar.html');
+                document.getElementById('sidebar-container').innerHTML = await sidebarRes.text();
+
+                const headerRes = await fetch('/static/components/header.html');
+                document.getElementById('header-container').innerHTML = await headerRes.text();
+            } catch (e) {
+                console.error("Failed to load components");
+            }
+
+            document.getElementById("current-user-badge").textContent = `${username} // [${role.toUpperCase()}]`;
+            document.getElementById("settings-username").textContent = username;
+            document.getElementById("settings-role").textContent = role.toUpperCase();
+
+            if (role === 'admin') {
+                const adminNav = document.getElementById("nav-admin");
+                if (adminNav) {
+                    adminNav.classList.remove("hidden");
+                    adminNav.classList.add("flex");
+                }
+                fetchAdminUsers();
+            }
+
+            initWebSocket();
+        });
+
+        async function fetchAdminUsers() {
+            try {
+                const res = await fetch('/api/users');
+                const users = await res.json();
+                const container = document.getElementById("admin-user-list");
+                if (!container) return;
+                container.innerHTML = "";
+                
+                users.forEach(u => {
+                    const div = document.createElement("div");
+                    div.className = "flex justify-between items-center bg-black p-3 rounded border border-zinc-800";
+                    div.innerHTML = `<span class="text-zinc-300">👤 ${u.username}</span> <span class="px-2 py-0.5 rounded text-[10px] ${u.role === 'admin' ? 'bg-amber-950 text-amber-400 border border-amber-900' : 'bg-cyan-950 text-cyan-400 border border-cyan-900'}">${u.role.toUpperCase()}</span>`;
+                    container.appendChild(div);
+                });
+            } catch (e) {
+                console.error("Failed to load users");
+            }
+        }
+
+        function handleLogout() {
+            if (socket) socket.close();
+            localStorage.clear();
+            window.location.href = "/static/index.html";
+        }
+
+        function initWebSocket() {
+            const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            socket = new WebSocket(`${wsProtocol}//${window.location.host}/ws`);
+
+            const statusBadge = document.getElementById("connection-status");
+
+            socket.onopen = () => {
+                if (statusBadge) {
+                    statusBadge.textContent = "CONNECTED";
+                    statusBadge.className = "px-2.5 py-1 bg-emerald-950/60 text-emerald-400 border border-emerald-900 rounded-md";
+                }
+                appendLog("WebSocket secure channel handshake completed.");
+            };
+
+            socket.onclose = () => {
+                if (statusBadge) {
+                    statusBadge.textContent = "DISCONNECTED";
+                    statusBadge.className = "px-2.5 py-1 bg-red-950/60 text-red-400 border border-red-900 rounded-md";
+                }
+                appendLog("WebSocket connection dropped.");
+            };
+
+            socket.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                if (data.type === "translation") {
+                    document.getElementById("translation-output").textContent = data.result;
+                    appendLog(`Translation [${data.lang}]: ${data.result}`);
+                } else if (data.log) {
+                    appendLog(data.log);
+                }
+            };
+        }
+
+        function sendTranslation() {
+            if (!socket || socket.readyState !== WebSocket.OPEN) return;
+            const text = document.getElementById("translate-input").value;
+            const lang = document.getElementById("target-lang").value;
+            if (!text) return;
+
+            socket.send(JSON.stringify({
+                action: "translate",
+                text: text,
+                lang: lang
+            }));
+            appendLog(`Sent translation request: "${text}" -> ${lang}`);
+        }
+
+        function setExpression(expressionName) {
+            if (!socket || socket.readyState !== WebSocket.OPEN) return;
+            socket.send(JSON.stringify({
+                action: "set_expression",
+                expression: expressionName
+            }));
+            
+            const leftEye = document.getElementById("eye-left");
+            const rightEye = document.getElementById("eye-right");
+            const statusText = document.getElementById("expression-status-text");
+
+            if (statusText) statusText.textContent = `STATE: ${expressionName.toUpperCase()}`;
+            
+            if (expressionName === 'happy') {
+                leftEye.className = "w-12 h-6 bg-emerald-400 rounded-t-full shadow-[0_0_15px_#34d399] transition-all duration-200";
+                rightEye.className = "w-12 h-6 bg-emerald-400 rounded-t-full shadow-[0_0_15px_#34d399] transition-all duration-200";
+            } else if (expressionName === 'curious') {
+                leftEye.className = "w-12 h-12 bg-amber-400 rounded-full shadow-[0_0_15px_#fbbf24] transition-all duration-200";
+                rightEye.className = "w-8 h-8 bg-amber-400 rounded-full shadow-[0_0_15px_#fbbf24] transition-all duration-200";
+            } else {
+                leftEye.className = "w-10 h-10 bg-cyan-400 rounded-full shadow-[0_0_15px_#22d3ee] transition-all duration-200";
+                rightEye.className = "w-10 h-10 bg-cyan-400 rounded-full shadow-[0_0_15px_#22d3ee] transition-all duration-200";
+            }
+        }
+
+        function appendLog(message) {
+            const logsContainer = document.getElementById("logs-container");
+            if (!logsContainer) return;
+            const p = document.createElement("p");
+            p.className = "text-zinc-400";
+            p.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            logsContainer.appendChild(p);
+            logsContainer.scrollTop = logsContainer.scrollHeight;
+        }
+
+        function switchTab(tabName) {
+            document.getElementById('view-dashboard').classList.add('hidden');
+            document.getElementById('view-vision').classList.add('hidden');
+            document.getElementById('view-settings').classList.add('hidden');
+            document.getElementById('view-admin').classList.add('hidden');
+
+            const navDash = document.getElementById('nav-dashboard');
+            const navVision = document.getElementById('nav-vision');
+            const navSettings = document.getElementById('nav-settings');
+            const adminNav = document.getElementById('nav-admin');
+
+            if (navDash) navDash.className = "w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-zinc-400 hover:bg-zinc-900/50 hover:text-zinc-200 transition";
+            if (navVision) navVision.className = "w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-zinc-400 hover:bg-zinc-900/50 hover:text-zinc-200 transition";
+            if (navSettings) navSettings.className = "w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-zinc-400 hover:bg-zinc-900/50 hover:text-zinc-200 transition";
+            if (adminNav) adminNav.className = "w-full hidden items-center space-x-3 px-3 py-2.5 rounded-lg text-amber-400 hover:bg-amber-950/30 border border-amber-900/40 transition mt-4";
+
+            if (tabName === 'dashboard') {
+                document.getElementById('view-dashboard').classList.remove('hidden');
+                if (navDash) navDash.className = "w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg bg-zinc-900 text-zinc-100 border border-zinc-800 shadow-sm transition";
+            } else if (tabName === 'vision') {
+                document.getElementById('view-vision').classList.remove('hidden');
+                if (navVision) navVision.className = "w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg bg-zinc-900 text-zinc-100 border border-zinc-800 shadow-sm transition";
+            } else if (tabName === 'settings') {
+                document.getElementById('view-settings').classList.remove('hidden');
+                if (navSettings) navSettings.className = "w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg bg-zinc-900 text-zinc-100 border-l-2 border-emerald-500 shadow-sm transition";
+            } else if (tabName === 'admin') {
+                document.getElementById('view-admin').classList.remove('hidden');
+                if (adminNav) {
+                    adminNav.className = "w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg bg-amber-950/40 text-amber-300 border border-amber-700/80 transition mt-4";
+                }
+            }
+        }
+    </script>
+</body>
+</html>

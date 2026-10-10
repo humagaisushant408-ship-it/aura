@@ -1,208 +1,405 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="scroll-smooth dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>EMO Companion Robot - Commercial Portal</title>
+    <title>EMO Robot - Next-Gen Commercial AI Platform</title>
     <script src="https://cdn.tailwindcss.com"></script>
-</head>
-<body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+        
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #030712;
+            color: #f3f4f6;
+        }
 
-    <!-- LOGIN / REGISTER SCREEN OVERLAY -->
-    <div id="login-modal" class="fixed inset-0 bg-slate-950/90 z-50 flex items-center justify-center">
-        <div class="bg-slate-900 border border-slate-800 p-8 rounded-2xl w-96 shadow-2xl space-y-5">
-            <div class="text-center">
-                <div class="bg-blue-600 inline-block p-3 rounded-2xl text-2xl mb-2">🤖</div>
-                <h2 id="modal-title" class="text-xl font-bold">EMO Robot Client Portal</h2>
-                <p id="modal-subtitle" class="text-xs text-slate-400">Sign in to control your companion robot</p>
+        .hero-glow {
+            background: radial-gradient(circle at 50% 20%, rgba(37, 99, 235, 0.25) 0%, rgba(15, 23, 42, 0) 65%);
+        }
+
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.7);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+        }
+
+        .glass-card {
+            background: rgba(30, 41, 59, 0.4);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .glass-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(59, 130, 246, 0.4);
+            box-shadow: 0 20px 40px -15px rgba(37, 99, 235, 0.3);
+        }
+
+        .text-gradient {
+            background: linear-gradient(135deg, #60a5fa 0%, #3b82f6 50%, #06b6d4 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-12px); }
+        }
+
+        .floating-robot {
+            animation: float 4s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="selection:bg-blue-600 selection:text-white overflow-x-hidden">
+
+    <!-- Navbar -->
+    <header class="fixed top-0 left-0 right-0 z-50 bg-slate-950/70 backdrop-blur-xl border-b border-slate-800/60">
+        <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="bg-gradient-to-tr from-blue-600 to-cyan-400 p-2.5 rounded-2xl text-xl text-white shadow-lg shadow-blue-600/30">🤖</div>
+                <span class="font-extrabold text-xl tracking-tight text-white">EMO<span class="text-blue-500">.AI</span></span>
             </div>
-            <div class="space-y-3">
-                <div>
-                    <label class="text-xs text-slate-400 block mb-1">Username</label>
-                    <input id="login-user" type="text" placeholder="Enter username" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-blue-500">
-                </div>
-                <div>
-                    <label class="text-xs text-slate-400 block mb-1">Password</label>
-                    <input id="login-pass" type="password" placeholder="Enter password" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-blue-500">
+            <nav class="hidden md:flex items-center space-x-8 text-sm font-medium text-slate-400">
+                <a href="#features" class="hover:text-blue-400 transition">Capabilities</a>
+                <a href="#architecture" class="hover:text-blue-400 transition">Architecture</a>
+                <a href="#team" class="hover:text-blue-400 transition">Founders</a>
+            </nav>
+            <div class="flex items-center space-x-4">
+                <button onclick="openModal('login')" class="text-sm font-semibold text-slate-300 hover:text-white px-4 py-2 transition">Sign In</button>
+                <button onclick="openModal('register')" class="bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold px-6 py-2.5 rounded-xl shadow-lg shadow-blue-600/30 hover:shadow-blue-500/50 transition duration-300">Get Started →</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="relative pt-36 pb-28 hero-glow overflow-hidden">
+        <div class="max-w-7xl mx-auto px-6 relative z-10">
+            <div class="text-center max-w-4xl mx-auto space-y-6">
+                <div class="inline-flex items-center space-x-2 bg-blue-950/80 border border-blue-800/60 px-4 py-2 rounded-full text-xs font-semibold text-blue-400 shadow-inner">
+                    <span class="w-2 h-2 rounded-full bg-blue-400 animate-ping"></span>
+                    <span>RTX 5060 Accelerated Neural Architecture</span>
                 </div>
                 
-                <button id="auth-btn" onclick="handleAuth()" class="w-full bg-blue-600 hover:bg-blue-500 text-white py-2.5 rounded-xl text-sm font-semibold transition">Sign In</button>
+                <h1 class="text-5xl md:text-7xl font-extrabold tracking-tight leading-[1.1]">
+                    The Autonomous <span class="text-gradient">AI Companion</span> Hardware & Platform
+                </h1>
                 
-                <p id="auth-error" class="text-xs text-red-400 text-center hidden">Error message goes here</p>
+                <p class="text-lg md:text-xl text-slate-400 max-w-2xl mx-auto leading-relaxed">
+                    A commercial-grade physical and digital ecosystem combining real-time computer vision, multilingual neural translation, and encrypted cloud telemetry.
+                </p>
+
+                <div class="flex flex-col sm:flex-row items-center justify-center space-y-4 sm:space-y-0 sm:space-x-5 pt-4">
+                    <button onclick="openModal('register')" class="w-full sm:w-auto bg-blue-600 hover:bg-blue-500 text-white font-bold px-8 py-4 rounded-2xl shadow-xl shadow-blue-600/40 hover:shadow-blue-500/60 transition duration-300 text-base">Launch Portal Dashboard</button>
+                    <a href="#features" class="w-full sm:w-auto bg-slate-900/80 hover:bg-slate-800 text-slate-300 font-semibold px-8 py-4 rounded-2xl border border-slate-800 transition text-base">Explore Tech Stack</a>
+                </div>
+            </div>
+
+            <!-- Stunning 3D Character Hardware Showcase Card -->
+            <div class="mt-16 relative max-w-5xl mx-auto">
+                <div class="absolute -inset-1 bg-gradient-to-r from-blue-600 to-cyan-500 rounded-3xl blur-xl opacity-30 animate-pulse"></div>
+                <div class="glass-panel relative rounded-3xl p-6 md:p-8">
+                    <div class="flex flex-col md:flex-row justify-between items-center mb-4 border-b border-slate-800 pb-4 gap-4">
+                        <div class="flex items-center space-x-3">
+                            <span class="w-3 h-3 rounded-full bg-emerald-500 animate-pulse"></span>
+                            <span class="text-xs font-mono text-slate-300 tracking-wider">OFFICIAL EMO HARDWARE UNIT • 3D RENDER PREVIEW</span>
+                        </div>
+                        <div class="flex space-x-2">
+                            <button onclick="setExpression('happy')" class="px-3.5 py-1.5 bg-emerald-950/60 hover:bg-emerald-900/80 text-emerald-300 border border-emerald-800/60 rounded-xl text-xs font-semibold transition">😊 Happy</button>
+                            <button onclick="setExpression('curious')" class="px-3.5 py-1.5 bg-amber-950/60 hover:bg-amber-900/80 text-amber-300 border border-amber-800/60 rounded-xl text-xs font-semibold transition">🤔 Curious</button>
+                            <button onclick="setExpression('neutral')" class="px-3.5 py-1.5 bg-blue-950/60 hover:bg-blue-900/80 text-blue-300 border border-blue-800/60 rounded-xl text-xs font-semibold transition">⚡ Neutral</button>
+                        </div>
+                    </div>
+                    
+                    <!-- High-End 3D Character Display Box -->
+                    <div class="bg-gradient-to-b from-slate-900 to-black rounded-2xl h-[420px] md:h-[480px] relative overflow-hidden shadow-inner border border-slate-800 flex items-center justify-center p-6">
+                        <div class="absolute inset-0 bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:16px_16px] opacity-2"></div>
+                        
+                        <!-- Glowing Backlight behind Robot -->
+                        <div id="robot-glow-bg" class="absolute w-64 h-64 bg-cyan-500/20 rounded-full blur-3xl transition-all duration-500"></div>
+
+                        <!-- 3D Character Illustration Container -->
+                        <div class="relative z-10 floating-robot flex flex-col items-center">
+                            <!-- Robot Head -->
+                            <div class="relative">
+                                <!-- Antenna -->
+                                <div class="absolute -top-10 left-1/2 -translate-x-1/2 flex flex-col items-center">
+                                    <div class="w-4 h-4 rounded-full bg-slate-900 border-2 border-cyan-400 shadow-[0_0_15px_#22d3ee]"></div>
+                                    <div class="w-1.5 h-6 bg-slate-400"></div>
+                                </div>
+                                <!-- Head Helmet Cap -->
+                                <div id="robot-helmet" class="absolute -top-3 left-1/2 -translate-x-1/2 w-40 h-16 bg-blue-600 rounded-t-full border-t-2 border-cyan-300 shadow-[0_0_20px_rgba(37,99,235,0.6)]"></div>
+                                
+                                <!-- Main Head Sphere -->
+                                <div class="w-64 h-52 bg-slate-100 rounded-[3rem] border-4 border-slate-300 shadow-2xl relative flex items-center justify-center overflow-hidden">
+                                    <!-- Side Ears -->
+                                    <div class="absolute -left-3 top-1/2 -translate-y-1/2 w-6 h-12 bg-blue-600 rounded-l-full border-l border-cyan-300"></div>
+                                    <div class="absolute -right-3 top-1/2 -translate-y-1/2 w-6 h-12 bg-blue-600 rounded-r-full border-r border-cyan-300"></div>
+
+                                    <!-- Face Visor Screen -->
+                                    <div class="w-56 h-36 bg-slate-950 rounded-2xl border-2 border-slate-800 relative flex items-center justify-center shadow-inner">
+                                        <!-- Eyes Group -->
+                                        <div class="flex space-x-10 items-center">
+                                            <div class="w-12 h-12 rounded-full border-4 border-cyan-400 flex items-center justify-center bg-slate-950 shadow-[0_0_15px_#22d3ee]">
+                                                <div class="w-4 h-4 bg-cyan-200 rounded-full animate-pulse"></div>
+                                            </div>
+                                            <div class="w-12 h-12 rounded-full border-4 border-cyan-400 flex items-center justify-center bg-slate-950 shadow-[0_0_15px_#22d3ee]">
+                                                <div class="w-4 h-4 bg-cyan-200 rounded-full animate-pulse"></div>
+                                            </div>
+                                        </div>
+                                        <!-- Cute Smile -->
+                                        <div class="absolute bottom-3 w-8 h-3 border-b-2 border-cyan-400 rounded-full"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Robot Torso -->
+                            <div class="mt-3 w-48 h-36 bg-slate-100 rounded-3xl border-4 border-slate-300 shadow-xl relative flex items-center justify-center">
+                                <div class="w-20 h-14 bg-blue-600 rounded-2xl border border-cyan-400 shadow-[0_0_10px_rgba(37,99,235,0.5)]"></div>
+                            </div>
+                        </div>
+
+                        <div class="absolute bottom-4 left-4 pointer-events-none bg-slate-900/90 border border-slate-800 px-4 py-2 rounded-xl backdrop-blur-md z-20">
+                            <p id="preview-status" class="text-xs font-mono text-cyan-400 tracking-widest font-bold">ROBOT STATE: NEUTRAL • SILICON ACTIVE</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Floating Stats Card Left -->
+                <div class="hidden lg:flex glass-card absolute -left-12 top-24 p-5 rounded-2xl items-center space-x-4">
+                    <div class="bg-blue-600/20 border border-blue-500/30 p-3 rounded-xl text-blue-400 text-xl font-bold">🚀</div>
+                    <div>
+                        <p class="text-sm font-bold text-white">99.9% Uptime</p>
+                        <p class="text-xs text-slate-400">PostgreSQL Cloud Ready</p>
+                    </div>
+                </div>
+
+                <!-- Floating Stats Card Right -->
+                <div class="hidden lg:flex glass-card absolute -right-12 bottom-24 p-5 rounded-2xl items-center space-x-4">
+                    <div class="bg-emerald-600/20 border border-emerald-500/30 p-3 rounded-xl text-emerald-400 text-xl font-bold">👁️</div>
+                    <div>
+                        <p class="text-sm font-bold text-white">YOLO11n + InsightFace</p>
+                        <p class="text-xs text-slate-400">Sub-10ms Latency</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section id="features" class="py-28 relative border-t border-slate-900 bg-slate-950/40">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="text-center max-w-2xl mx-auto mb-20">
+                <h2 class="text-3xl md:text-4xl font-extrabold tracking-tight mb-4">Commercial-Grade Architecture</h2>
+                <p class="text-slate-400 text-sm md:text-base">Engineered for high-concurrency enterprise environments and seamless human-robot interaction.</p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div class="glass-card p-8 rounded-3xl relative overflow-hidden group">
+                    <div class="absolute top-0 right-0 w-32 h-32 bg-blue-600/10 rounded-full blur-2xl group-hover:bg-blue-600/20 transition"></div>
+                    <div class="bg-blue-600/20 border border-blue-500/30 w-14 h-14 rounded-2xl flex items-center justify-center text-blue-400 text-2xl mb-6 shadow-inner">👁️</div>
+                    <h3 class="text-xl font-bold mb-3 text-white">Real-Time AI Vision</h3>
+                    <p class="text-slate-400 text-sm leading-relaxed">Integrated YOLO11n object detection and InsightFace biometric pipeline running on dedicated RTX 5060 silicon.</p>
+                </div>
+
+                <div class="glass-card p-8 rounded-3xl relative overflow-hidden group">
+                    <div class="absolute top-0 right-0 w-32 h-32 bg-emerald-600/10 rounded-full blur-2xl group-hover:bg-emerald-600/20 transition"></div>
+                    <div class="bg-emerald-600/20 border border-emerald-500/30 w-14 h-14 rounded-2xl flex items-center justify-center text-emerald-400 text-2xl mb-6 shadow-inner">🌐</div>
+                    <h3 class="text-xl font-bold mb-3 text-white">Multilingual Bridge</h3>
+                    <p class="text-slate-400 text-sm leading-relaxed">Instant neural translation engine bridging English, Nepali, and Korean seamlessly through secure WebSocket streams.</p>
+                </div>
+
+                <div class="glass-card p-8 rounded-3xl relative overflow-hidden group">
+                    <div class="absolute top-0 right-0 w-32 h-32 bg-amber-600/10 rounded-full blur-2xl group-hover:bg-amber-600/20 transition"></div>
+                    <div class="bg-amber-600/20 border border-amber-500/30 w-14 h-14 rounded-2xl flex items-center justify-center text-amber-400 text-2xl mb-6 shadow-inner">🛡️</div>
+                    <h3 class="text-xl font-bold mb-3 text-white">Enterprise Security</h3>
+                    <p class="text-slate-400 text-sm leading-relaxed">Cryptographic JWT authentication, native bcrypt password hashing, and multi-tenant PostgreSQL access control.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Architecture Section -->
+    <section id="architecture" class="py-28 relative border-t border-slate-900">
+        <div class="max-w-7xl mx-auto px-6 text-center">
+            <h2 class="text-3xl md:text-4xl font-extrabold tracking-tight mb-4">Scalable Tech Stack</h2>
+            <p class="text-slate-400 text-sm md:text-base max-w-xl mx-auto mb-16">Built with industry standards to guarantee absolute resilience and performance.</p>
+            
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
+                <div class="glass-card p-8 rounded-2xl text-center">
+                    <div class="text-3xl mb-3">⚡</div>
+                    <h4 class="font-bold text-base text-white">FastAPI</h4>
+                    <p class="text-xs text-slate-400 mt-1">High-Speed Async API</p>
+                </div>
+                <div class="glass-card p-8 rounded-2xl text-center">
+                    <div class="text-3xl mb-3">🐘</div>
+                    <h4 class="font-bold text-base text-white">PostgreSQL</h4>
+                    <p class="text-xs text-slate-400 mt-1">Robust Persistence</p>
+                </div>
+                <div class="glass-card p-8 rounded-2xl text-center">
+                    <div class="text-3xl mb-3">🎨</div>
+                    <h4 class="font-bold text-base text-white">Tailwind CSS</h4>
+                    <p class="text-xs text-slate-400 mt-1">Glassmorphic UI</p>
+                </div>
+                <div class="glass-card p-8 rounded-2xl text-center">
+                    <div class="text-3xl mb-3">🐳</div>
+                    <h4 class="font-bold text-base text-white">Docker Engine</h4>
+                    <p class="text-xs text-slate-400 mt-1">Containerized Cloud</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Founders / Team Section -->
+    <section id="team" class="py-28 relative border-t border-slate-900 bg-slate-950/40">
+        <div class="max-w-7xl mx-auto px-6 text-center">
+            <h2 class="text-3xl md:text-4xl font-extrabold tracking-tight mb-4">Meet The Creators</h2>
+            <p class="text-slate-400 text-sm md:text-base max-w-xl mx-auto mb-16">The engineers and visionaries behind the EMO Robot commercial ecosystem.</p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-3xl mx-auto">
+                <div class="glass-card p-8 rounded-3xl text-center relative overflow-hidden">
+                    <div class="w-28 h-28 mx-auto mb-6 rounded-2xl bg-gradient-to-tr from-blue-600 to-cyan-400 p-1 flex items-center justify-center text-5xl shadow-2xl">
+                        👨‍💻
+                    </div>
+                    <h3 class="text-xl font-bold text-white">Sushant Humagain</h3>
+                    <p class="text-xs text-blue-400 font-semibold tracking-wider mt-1 uppercase">Lead Full-Stack & AI Architect</p>
+                </div>
+                
+                <div class="glass-card p-8 rounded-3xl text-center relative overflow-hidden">
+                    <div class="w-28 h-28 mx-auto mb-6 rounded-2xl bg-gradient-to-tr from-blue-600 to-cyan-400 p-1 flex items-center justify-center text-5xl shadow-2xl">
+                        🤖
+                    </div>
+                    <h3 class="text-xl font-bold text-white">Co-Founder & Researcher</h3>
+                    <p class="text-xs text-blue-400 font-semibold tracking-wider mt-1 uppercase">Hardware & Robotics Engineer</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="py-12 border-t border-slate-900 text-center text-xs text-slate-500 bg-slate-950">
+        <p>© 2026 EMO Robot Technologies Inc. All rights reserved.</p>
+    </footer>
+
+    <!-- AUTHENTICATION MODAL -->
+    <div id="auth-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-xl z-[100] hidden flex items-center justify-center p-4 transition-opacity duration-300 opacity-0" onclick="closeModal()">
+        <div class="glass-panel p-10 rounded-3xl w-full max-w-md shadow-2xl relative space-y-6 scale-95 transition-transform duration-300 border border-slate-700" onclick="event.stopPropagation()">
+            <button onclick="closeModal()" class="absolute top-5 right-5 text-slate-400 hover:text-white text-lg font-bold">✕</button>
+            <div class="text-center">
+                <div class="bg-gradient-to-tr from-blue-600 to-cyan-400 inline-block p-3 rounded-2xl text-2xl mb-3 shadow-lg shadow-blue-600/40 text-white">🤖</div>
+                <h2 id="modal-title" class="text-2xl font-extrabold text-white">Sign In to Portal</h2>
+                <p id="modal-subtitle" class="text-xs text-slate-400 mt-1">Enter your credentials to access your control dashboard</p>
+            </div>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="text-xs text-slate-400 block mb-1 font-semibold">Username</label>
+                    <input id="auth-user" type="text" placeholder="Enter username" class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-blue-500 transition">
+                </div>
+                <div>
+                    <label class="text-xs text-slate-400 block mb-1 font-semibold">Password</label>
+                    <input id="auth-pass" type="password" placeholder="Enter password" class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-blue-500 transition">
+                </div>
+                
+                <button onclick="submitAuth()" id="modal-submit-btn" class="w-full bg-blue-600 hover:bg-blue-500 text-white py-3.5 rounded-xl text-sm font-bold shadow-lg shadow-blue-600/40 transition">Sign In</button>
+                
+                <p id="auth-error" class="text-xs text-red-400 text-center hidden">Error message</p>
                 
                 <div class="text-center pt-2 border-t border-slate-800">
-                    <button onclick="toggleAuthMode()" id="toggle-mode-btn" class="text-xs text-blue-400 hover:underline">Need an account? Register here</button>
+                    <button onclick="switchModalMode()" id="modal-switch-text" class="text-xs text-blue-400 hover:underline font-semibold">Need an account? Register here</button>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Sidebar Navigation -->
-    <aside class="w-64 bg-slate-900 border-r border-slate-800 flex flex-col justify-between p-4">
-        <div>
-            <div class="flex items-center space-x-3 mb-8">
-                <div class="bg-blue-600 p-2 rounded-xl text-xl font-bold">🤖</div>
-                <div>
-                    <h1 class="font-bold text-lg leading-tight">EMO Robot</h1>
-                    <p class="text-xs text-slate-400">Commercial Cloud Portal</p>
-                </div>
-            </div>
-            <nav class="space-y-2">
-                <button onclick="switchTab('dashboard')" id="nav-dashboard" class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg bg-blue-600 text-white font-medium transition"><span>🏠</span><span>Dashboard</span></button>
-                <button onclick="switchTab('vision')" id="nav-vision" class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition"><span>👁️️</span><span>Vision & AI</span></button>
-                <button onclick="switchTab('settings')" id="nav-settings" class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition"><span>⚙️</span><span>Settings</span></button>
-                <button onclick="switchTab('admin')" id="nav-admin" class="w-full hidden items-center space-x-3 px-3 py-2.5 rounded-lg text-amber-400 hover:bg-slate-800 transition border border-amber-500/30"><span>🛡️</span><span>Admin Panel</span></button>
-            </nav>
-        </div>
-        <div class="text-xs text-slate-500 text-center">
-            RTX 5060 Accelerated
-        </div>
-    </aside>
-
-    <!-- Main Content Area -->
-    <main class="flex-1 p-8 overflow-y-auto">
-        <header class="flex justify-between items-center mb-8 bg-slate-900 p-4 rounded-2xl border border-slate-800">
-            <div>
-                <h2 id="header-title" class="text-xl font-bold">Live Control Dashboard</h2>
-                <p id="header-subtitle" class="text-xs text-slate-400">Real-time telemetry and multilingual bridge</p>
-            </div>
-            <div class="flex items-center space-x-3">
-                <span id="connection-status" class="px-3 py-1 bg-red-900/50 text-red-400 text-xs rounded-full border border-red-700">Disconnected</span>
-                <span id="current-user-badge" class="text-sm font-semibold bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-700">Client</span>
-                <button onclick="handleLogout()" class="bg-red-950 hover:bg-red-900 text-red-400 text-xs px-3 py-2 rounded-xl border border-red-800 transition">Logout</button>
-            </div>
-        </header>
-
-        <!-- DASHBOARD VIEW -->
-        <div id="view-dashboard" class="space-y-6">
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div class="lg:col-span-2 space-y-6">
-                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
-                        <h3 class="font-semibold text-sm text-slate-400 mb-3 flex items-center justify-between">
-                            <span>LIVE ROBOT VIEW & EXPRESSION</span>
-                            <span class="text-emerald-400 text-xs bg-emerald-950 px-2 py-0.5 rounded border border-emerald-800">Online 1080p</span>
-                        </h3>
-                        <div class="bg-black rounded-xl h-56 flex flex-col items-center justify-center border border-slate-800 relative overflow-hidden mb-4">
-                            <div class="flex space-x-12 mb-4">
-                                <div id="eye-left" class="w-10 h-10 bg-cyan-400 rounded-full animate-pulse shadow-[0_0_15px_#22d3ee]"></div>
-                                <div id="eye-right" class="w-10 h-10 bg-cyan-400 rounded-full animate-pulse shadow-[0_0_15px_#22d3ee]"></div>
-                            </div>
-                            <p id="expression-status-text" class="text-xs text-slate-400 font-mono">Current State: NEUTRAL</p>
-                        </div>
-                        <div class="grid grid-cols-3 gap-3">
-                            <button onclick="setExpression('happy')" class="bg-emerald-950 hover:bg-emerald-900 text-emerald-300 border border-emerald-800 py-2 rounded-xl text-xs font-semibold transition">😊 Happy</button>
-                            <button onclick="setExpression('curious')" class="bg-amber-950 hover:bg-amber-900 text-amber-300 border border-amber-800 py-2 rounded-xl text-xs font-semibold transition">🤔 Curious</button>
-                            <button onclick="setExpression('processing')" class="bg-blue-950 hover:bg-blue-900 text-blue-300 border border-blue-800 py-2 rounded-xl text-xs font-semibold transition">⚡ Processing</button>
-                        </div>
-                    </div>
-
-                    <!-- Multilingual Translator Widget -->
-                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
-                        <h3 class="font-semibold text-sm text-slate-400 mb-3">🌐 MULTILINGUAL ROBOT TRANSLATOR</h3>
-                        <div class="space-y-3">
-                            <input id="translate-input" type="text" placeholder="Type any text in English, Nepali, or Korean..." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-blue-500">
-                            <div class="flex space-x-3">
-                                <select id="target-lang" class="bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-sm focus:outline-none">
-                                    <option value="english">Translate to English</option>
-                                    <option value="nepali">Translate to Nepali (नेपाली)</option>
-                                    <option value="korean">Translate to Korean (한국어)</option>
-                                </select>
-                                <button onclick="sendTranslation()" class="bg-blue-600 hover:bg-blue-500 text-white px-5 py-2 rounded-xl text-sm font-medium transition">Translate</button>
-                            </div>
-                            <div class="mt-3 p-3 bg-slate-950 rounded-xl border border-slate-800 text-sm">
-                                <span class="text-xs text-slate-500 block mb-1">Result:</span>
-                                <p id="translation-output" class="text-emerald-400 font-medium">Awaiting input...</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- System Logs -->
-                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col">
-                    <h3 class="font-semibold text-sm text-slate-400 mb-3">📋 REAL-TIME SYSTEM LOGS</h3>
-                    <div id="logs-container" class="flex-1 bg-slate-950 rounded-xl p-3 font-mono text-xs text-slate-300 space-y-2 overflow-y-auto h-96 border border-slate-800">
-                        <p class="text-slate-500">[System] Initializing commercial portal...</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- VISION VIEW -->
-        <div id="view-vision" class="space-y-6 hidden">
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
-                <h3 class="text-lg font-bold mb-4">👁️ AI Vision & Object Detection (YOLO11n + InsightFace)</h3>
-                <p class="text-slate-400 text-sm mb-6">Real-time neural pipeline running on RTX 5060 for facial recognition and object tracking.</p>
-            </div>
-        </div>
-
-        <!-- SETTINGS VIEW -->
-        <div id="view-settings" class="space-y-6 hidden">
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
-                <h3 class="text-lg font-bold mb-4">⚙️ Customer Profile & Configuration</h3>
-                <p class="text-slate-400 text-sm mb-6">Manage your active robot instance and account security parameters.</p>
-                <div class="bg-slate-950 p-4 rounded-xl border border-slate-800">
-                    <p class="text-sm font-medium">Active Session: <span id="settings-username" class="text-blue-400">Sushant</span></p>
-                    <p class="text-xs text-slate-400 mt-1">Role Privilege: <span id="settings-role" class="text-emerald-400">Administrator</span></p>
-                </div>
-            </div>
-        </div>
-
-        <!-- ADMIN PANEL VIEW -->
-        <div id="view-admin" class="space-y-6 hidden">
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
-                <h3 class="text-lg font-bold mb-2 text-amber-400">🛡 System Administration Panel</h3>
-                <p class="text-slate-400 text-sm mb-6">Restricted area. Manage registered clients and system overrides.</p>
-                
-                <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 space-y-4">
-                    <h4 class="font-semibold text-sm text-slate-300">Registered Portal Users</h4>
-                    <div id="admin-user-list" class="space-y-2 font-mono text-xs">
-                        <p class="text-slate-500">Loading user database...</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </main>
-
     <script>
-        let socket = null;
-        let isRegistering = false;
-        let currentUserRole = 'customer';
+        // --- Expression Simulator Logic ---
+        function setExpression(expr) {
+            const status = document.getElementById('preview-status');
+            const helmet = document.getElementById('robot-helmet');
+            const glowBg = document.getElementById('robot-glow-bg');
 
-        function toggleAuthMode() {
-            isRegistering = !isRegistering;
-            const title = document.getElementById("modal-title");
-            const subtitle = document.getElementById("modal-subtitle");
-            const btn = document.getElementById("auth-btn");
-            const toggleBtn = document.getElementById("toggle-mode-btn");
-            const errorText = document.getElementById("auth-error");
-
-            errorText.classList.add("hidden");
-
-            if (isRegistering) {
-                title.textContent = "Create New Account";
-                subtitle.textContent = "Register a new client ID";
-                btn.textContent = "Sign Up";
-                toggleBtn.textContent = "Already have an account? Sign In";
+            if (expr === 'happy') {
+                helmet.style.backgroundColor = '#10b981'; // Emerald
+                glowBg.className = "absolute w-64 h-64 bg-emerald-500/20 rounded-full blur-3xl transition-all duration-500";
+                status.textContent = "ROBOT STATE: HAPPY • EMERALD LED ACTIVE";
+            } else if (expr === 'curious') {
+                helmet.style.backgroundColor = '#f59e0b'; // Amber
+                glowBg.className = "absolute w-64 h-64 bg-amber-500/20 rounded-full blur-3xl transition-all duration-500";
+                status.textContent = "ROBOT STATE: CURIOUS • TRACKING TARGET";
             } else {
-                title.textContent = "EMO Robot Client Portal";
-                subtitle.textContent = "Sign in to control your companion robot";
-                btn.textContent = "Sign In";
-                toggleBtn.textContent = "Need an account? Register here";
+                helmet.style.backgroundColor = '#2563eb'; // Blue
+                glowBg.className = "absolute w-64 h-64 bg-cyan-500/20 rounded-full blur-3xl transition-all duration-500";
+                status.textContent = "ROBOT STATE: NEUTRAL • SILICON ACTIVE";
             }
         }
 
-        async function handleAuth() {
-            const user = document.getElementById("login-user").value;
-            const pass = document.getElementById("login-pass").value;
-            const errorText = document.getElementById("auth-error");
+        // --- Authentication Modal Logic ---
+        let isRegisterMode = false;
+        const modalEl = document.getElementById('auth-modal');
+        const modalContentEl = modalEl.querySelector('div');
+
+        function openModal(mode) {
+            isRegisterMode = (mode === 'register');
+            updateModalUI();
+            modalEl.classList.remove('hidden');
+            setTimeout(() => {
+                modalEl.classList.remove('opacity-0');
+                modalContentEl.classList.remove('scale-95');
+            }, 10);
+        }
+
+        function closeModal() {
+            modalEl.classList.add('opacity-0');
+            modalContentEl.classList.add('scale-95');
+            document.getElementById('auth-error').classList.add('hidden');
+            setTimeout(() => {
+                modalEl.classList.add('hidden');
+            }, 300);
+        }
+
+        function switchModalMode() {
+            isRegisterMode = !isRegisterMode;
+            updateModalUI();
+        }
+
+        function updateModalUI() {
+            const title = document.getElementById('modal-title');
+            const subtitle = document.getElementById('modal-subtitle');
+            const btn = document.getElementById('modal-submit-btn');
+            const switchText = document.getElementById('modal-switch-text');
+            
+            document.getElementById('auth-error').classList.add('hidden');
+
+            if (isRegisterMode) {
+                title.textContent = "Create Account";
+                subtitle.textContent = "Register a new client ID for your robot portal";
+                btn.textContent = "Sign Up";
+                switchText.textContent = "Already have an account? Sign In";
+            } else {
+                title.textContent = "Sign In to Portal";
+                subtitle.textContent = "Enter your credentials to access your control dashboard";
+                btn.textContent = "Sign In";
+                switchText.textContent = "Need an account? Register here";
+            }
+        }
+
+        async function submitAuth() {
+            const user = document.getElementById('auth-user').value;
+            const pass = document.getElementById('auth-pass').value;
+            const errorText = document.getElementById('auth-error');
 
             if (!user || !pass) {
                 errorText.textContent = "Please fill in all fields.";
-                errorText.classList.remove("hidden");
+                errorText.classList.remove('hidden');
                 return;
             }
 
-            const endpoint = isRegistering ? '/api/register' : '/api/login';
+            const endpoint = isRegisterMode ? '/api/register' : '/api/login';
 
             try {
                 const response = await fetch(endpoint, {
@@ -211,170 +408,28 @@
                     body: JSON.stringify({username: user, password: pass})
                 });
                 const data = await response.json();
-                
+
                 if (response.ok) {
-                    document.getElementById("login-modal").classList.add("hidden");
-                    
-                    // Save JWT token to local storage
                     localStorage.setItem("emo_token", data.access_token);
-                    
-                    currentUserRole = data.role;
-                    document.getElementById("current-user-badge").textContent = `${data.username} (${data.role.toUpperCase()})`;
-                    document.getElementById("settings-username").textContent = data.username;
-                    document.getElementById("settings-role").textContent = data.role.toUpperCase();
-
-                    if (data.role === 'admin') {
-                        document.getElementById("nav-admin").classList.remove("hidden");
-                        document.getElementById("nav-admin").classList.add("flex");
-                        fetchAdminUsers();
-                    } else {
-                        document.getElementById("nav-admin").classList.add("hidden");
-                        document.getElementById("nav-admin").classList.remove("flex");
-                    }
-
-                    initWebSocket();
+                    localStorage.setItem("emo_username", data.username);
+                    localStorage.setItem("emo_role", data.role);
+                    window.location.href = "/static/portal.html";
                 } else {
                     errorText.textContent = data.detail || "Authentication failed.";
-                    errorText.classList.remove("hidden");
+                    errorText.classList.remove('hidden');
                 }
             } catch (err) {
                 errorText.textContent = "Server connection error.";
-                errorText.classList.remove("hidden");
+                errorText.classList.remove('hidden');
             }
         }
 
-        async function fetchAdminUsers() {
-            try {
-                const res = await fetch('/api/users');
-                const users = await res.json();
-                const container = document.getElementById("admin-user-list");
-                container.innerHTML = "";
-                
-                users.forEach(u => {
-                    const div = document.createElement("div");
-                    div.className = "flex justify-between items-center bg-slate-900 p-2.5 rounded-lg border border-slate-800";
-                    div.innerHTML = `<span>👤 ${u.username}</span> <span class="px-2 py-0.5 rounded text-[10px] ${u.role === 'admin' ? 'bg-amber-950 text-amber-400 border border-amber-800' : 'bg-blue-950 text-blue-400 border border-blue-800'}">${u.role.toUpperCase()}</span>`;
-                    container.appendChild(div);
-                });
-            } catch (e) {
-                console.error("Failed to load users");
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !modalEl.classList.contains('hidden')) {
+                closeModal();
             }
-        }
-
-        function handleLogout() {
-            if (socket) socket.close();
-            localStorage.removeItem("emo_token");
-            document.getElementById("login-modal").classList.remove("hidden");
-        }
-
-        function initWebSocket() {
-            const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-            socket = new WebSocket(`${wsProtocol}//${window.location.host}/ws`);
-
-            const statusBadge = document.getElementById("connection-status");
-            const logsContainer = document.getElementById("logs-container");
-
-            socket.onopen = () => {
-                statusBadge.textContent = "Connected";
-                statusBadge.className = "px-3 py-1 bg-emerald-950 text-emerald-400 text-xs rounded-full border border-emerald-800";
-                appendLog("Connected to secure commercial WebSocket channel.");
-            };
-
-            socket.onclose = () => {
-                statusBadge.textContent = "Disconnected";
-                statusBadge.className = "px-3 py-1 bg-red-900/50 text-red-400 text-xs rounded-full border border-red-700";
-                appendLog("Disconnected from server.");
-            };
-
-            socket.onmessage = (event) => {
-                const data = JSON.parse(event.data);
-                if (data.type === "translation") {
-                    document.getElementById("translation-output").textContent = data.result;
-                    appendLog(`Translated to ${data.lang}: ${data.result}`);
-                } else if (data.log) {
-                    appendLog(data.log);
-                }
-            };
-        }
-
-        function sendTranslation() {
-            if (!socket || socket.readyState !== WebSocket.OPEN) return;
-            const text = document.getElementById("translate-input").value;
-            const lang = document.getElementById("target-lang").value;
-            if (!text) return;
-
-            socket.send(JSON.stringify({
-                action: "translate",
-                text: text,
-                lang: lang
-            }));
-            appendLog(`Requested translation for: "${text}" -> ${lang}`);
-        }
-
-        function setExpression(expressionName) {
-            if (!socket || socket.readyState !== WebSocket.OPEN) return;
-            socket.send(JSON.stringify({
-                action: "set_expression",
-                expression: expressionName
-            }));
-            
-            const leftEye = document.getElementById("eye-left");
-            const rightEye = document.getElementById("eye-right");
-            const statusText = document.getElementById("expression-status-text");
-
-            statusText.textContent = `Current State: ${expressionName.toUpperCase()}`;
-            
-            if (expressionName === 'happy') {
-                leftEye.className = "w-10 h-6 bg-emerald-400 rounded-t-full animate-pulse shadow-[0_0_15px_#34d399]";
-                rightEye.className = "w-10 h-6 bg-emerald-400 rounded-t-full animate-pulse shadow-[0_0_15px_#34d399]";
-            } else if (expressionName === 'curious') {
-                leftEye.className = "w-12 h-12 bg-amber-400 rounded-full animate-pulse shadow-[0_0_15px_#fbbf24]";
-                rightEye.className = "w-8 h-8 bg-amber-400 rounded-full animate-pulse shadow-[0_0_15px_#fbbf24]";
-            } else {
-                leftEye.className = "w-10 h-10 bg-cyan-400 rounded-full animate-pulse shadow-[0_0_15px_#22d3ee]";
-                rightEye.className = "w-10 h-10 bg-cyan-400 rounded-full animate-pulse shadow-[0_0_15px_#22d3ee]";
-            }
-        }
-
-        function appendLog(message) {
-            const logsContainer = document.getElementById("logs-container");
-            const p = document.createElement("p");
-            p.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
-            logsContainer.appendChild(p);
-            logsContainer.scrollTop = logsContainer.scrollHeight;
-        }
-
-        function switchTab(tabName) {
-            document.getElementById('view-dashboard').classList.add('hidden');
-            document.getElementById('view-vision').classList.add('hidden');
-            document.getElementById('view-settings').classList.add('hidden');
-            document.getElementById('view-admin').classList.add('hidden');
-
-            document.getElementById('nav-dashboard').className = "w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition";
-            document.getElementById('nav-vision').className = "w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition";
-            document.getElementById('nav-settings').className = "w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition";
-            
-            const adminNav = document.getElementById('nav-admin');
-            if (adminNav) {
-                adminNav.className = adminNav.className.replace("bg-amber-600 text-white font-medium", "text-amber-400");
-            }
-
-            if (tabName === 'dashboard') {
-                document.getElementById('view-dashboard').classList.remove('hidden');
-                document.getElementById('nav-dashboard').className = "w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg bg-blue-600 text-white font-medium transition";
-            } else if (tabName === 'vision') {
-                document.getElementById('view-vision').classList.remove('hidden');
-                document.getElementById('nav-vision').className = "w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg bg-blue-600 text-white font-medium transition";
-            } else if (tabName === 'settings') {
-                document.getElementById('view-settings').classList.remove('hidden');
-                document.getElementById('nav-settings').className = "w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg bg-blue-600 text-white font-medium transition";
-            } else if (tabName === 'admin') {
-                document.getElementById('view-admin').classList.remove('hidden');
-                if (adminNav) {
-                    adminNav.className = "w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg bg-amber-600 text-white font-medium transition border border-amber-500";
-                }
-            }
-        }
+        });
     </script>
 </body>
 </html>
+           
