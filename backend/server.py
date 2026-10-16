@@ -1,13 +1,14 @@
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Depends, HTTPException, status
 from fastapi.staticfiles import StaticFiles
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 import os
 import jwt
 from datetime import datetime, timedelta
 
-from ai_engine.translator import translate_text
-from database import SessionLocal, User, init_db, verify_password, get_password_hash
+from backend.ai_engine.translator import translate_text
+from .database import SessionLocal, User, init_db, verify_password, get_password_hash
 
 # JWT Security configuration
 SECRET_KEY = "emo_robot_super_secret_commercial_key_2026"
@@ -78,7 +79,7 @@ def get_all_users(db: Session = Depends(get_db)):
 
 @app.get("/")
 def read_root():
-    return {"message": "EMO Robot Commercial Portal Backend is running!"}
+    return RedirectResponse(url="/static/index.html")
 
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):

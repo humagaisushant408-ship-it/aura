@@ -1,0 +1,21 @@
+version: '3.8'
+
+services:
+  emo-backend:
+    build: .
+    container_name: emo_backend_service
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app  # This persists your SQLite database and files locally!
+    environment:
+      - PORT=8000
+    restart: always
+
+  emo-simulator:
+    build: .
+    container_name: emo_simulator_service
+    depends_on:
+      - emo-backend
+    command: python backend/hardware_simulator.py
+    restart: always

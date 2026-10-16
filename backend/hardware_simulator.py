@@ -8,7 +8,7 @@ async def simulate_hardware():
     print("🤖 Starting Hardware Simulator (Simulating your friend's laptop)...")
     
     try:
-        async with websockets.connect(uri) as websocket:
+        async with websockets.connect(uri, ping_interval=None, ping_timeout=None) as websocket:
             print("✅ Successfully linked hardware simulator to EMO backend server!")
             
             while True:
