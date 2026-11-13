@@ -1,21 +1,54 @@
 version: '3.8'
 
-services:
-  emo-backend:
-    build: .
-    container_name: emo_backend_service
-    ports:
-      - "8000:8000"
-    volumes:
-      - .:/app  # This persists your SQLite database and files locally!
-    environment:
-      - PORT=8000
-    restart: always
+# EMO Robot — microservice topology.
+# One shared image (built from ./Dockerfile) runs as four independent
+# containers. The gateway is the only public entry point (port 80).
 
-  emo-simulator:
-    build: .
-    container_name: emo_simulator_service
+x-emo-common: &emo-common
+  build: .
+  restart: always
+  volumes:
+    - .:/app          # persists the SQLite DB and source on the host
+  environment:
+    - EMO_SECRET_KEY=emo_robot_super_secret_commercial_key_2026
+    - EMO_DB_URL=sqlite:////app/emo_robot.db
+    - AUTH_SERVICE_URL=http://auth-service:8001
+    - AI_SERVICE_URL=http://ai-service:8002
+    - ROBOT_SERVICE_URL=http://robot-service:8003
+
+services:
+  gateway:
+    <<: *emo-common
+    container_name: emo_gateway
+    working_dir: /app/services/gateway
+    command: uvicorn main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "80:8000"
     depends_on:
-      - emo-backend
-    command: python backend/hardware_simulator.py
-    restart: always
+      - auth-service
+      - ai-service
+      - robot-service
+
+  auth-service:
+    <<: *emo-common
+    container_name: emo_auth_service
+    working_dir: /app/services/auth-service
+    command: uvicorn main:app --host 0.0.0.0 --port 8001
+    expose:
+      - "8001"
+
+  ai-service:
+    <<: *emo-common
+    container_name: emo_ai_service
+    working_dir: /app/services/ai-service
+    command: uvicorn main:app --host 0.0.0.0 --port 8002
+    expose:
+      - "8002"
+
+  robot-service:
+    <<: *emo-common
+    container_name: emo_robot_service
+    working_dir: /app/services/robot-service
+    command: uvicorn main:app --host 0.0.0.0 --port 8003
+    expose:
+      - "8003"
