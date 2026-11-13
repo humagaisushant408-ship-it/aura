@@ -28,7 +28,10 @@ from sqlalchemy.orm import declarative_base, sessionmaker, Session
 SECRET_KEY = os.getenv("EMO_SECRET_KEY", "emo_robot_super_secret_commercial_key_2026")
 ALGORITHM = "HS256"
 TOKEN_TTL_HOURS = int(os.getenv("EMO_TOKEN_TTL_HOURS", "24"))
-DATABASE_URL = os.getenv("EMO_DB_URL", "sqlite:///./emo_robot.db")
+# Default to the repo-root DB regardless of the directory the service starts in.
+_REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+_DEFAULT_DB = "sqlite:///" + os.path.join(_REPO_ROOT, "emo_robot.db").replace("\\", "/")
+DATABASE_URL = os.getenv("EMO_DB_URL", _DEFAULT_DB)
 
 # --- Database ----------------------------------------------------------------
 engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})

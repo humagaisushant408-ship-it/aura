@@ -4,3 +4,8 @@ __pycache__
 .gitignore
 venv/
 emo_robot.db
+# Robot-AI scripts and planning docs are not part of the web image
+robot/
+backend/
+*.pptx
+*.png

@@ -1,5 +1,3 @@
-version: '3.8'
-
 # EMO Robot — microservice topology.
 # One shared image (built from ./Dockerfile) runs as four independent
 # containers. The gateway is the only public entry point (port 80).
