@@ -9,6 +9,8 @@ role. Meant to run once; running it again changes nothing.
 
 Docker, development (the project folder is mounted at /app):
     docker compose exec auth-service python migrate_sqlite.py /app/emo_robot.db
+    (Git Bash rewrites /app/... into a Windows path: prefix the command with
+    MSYS_NO_PATHCONV=1, or run it from PowerShell.)
 
 Docker, production (no project folder inside the container):
     docker compose -f docker-compose.prod.yml cp emo_robot.db auth-service:/tmp/emo_robot.db
