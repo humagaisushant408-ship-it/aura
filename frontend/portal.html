@@ -3,1321 +3,1548 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>EMO OS | Robot Control Portal</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <meta name="theme-color" content="#f4f7fd">
+  <title>EMO OS | Robot Control Center</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
   <style>
     :root {
+      color-scheme: light;
+      --bg: #f4f7fd;
+      --surface: #ffffff;
+      --surface-2: #f7f9fd;
       --ink: #14233b;
+      --ink-2: #44536b;
+      --muted: #7a879b;
+      --line: #e6ebf4;
+      --line-2: #eef2f8;
       --blue: #356dff;
-      --cyan: #16a7ca;
-      --muted: #68758b;
-      --line: #e5eaf4;
-      --soft: #f7f9fd;
+      --blue-600: #2453d6;
+      --blue-soft: #edf2ff;
+      --cyan: #22c3e6;
+      --screen: #0a1324;
+      --screen-2: #10203c;
+      --good: #0ca30c;
+      --good-soft: #e9f8e9;
+      --warning: #fab219;
+      --warning-ink: #8a5a00;
+      --warning-soft: #fff6e0;
+      --critical: #d03b3b;
+      --critical-soft: #fdeceb;
+      --series: #356dff;
+      --spark: #a9bad8;
+      --radius: 20px;
+      --shadow: 0 1px 2px rgba(20, 35, 59, .04), 0 8px 24px rgba(20, 35, 59, .06);
     }
 
     * { box-sizing: border-box; }
-
-    html, body {
-      margin: 0;
-      min-height: 100%;
-      background: #ffffff;
-      color: var(--ink);
-      font-family: 'Plus Jakarta Sans', sans-serif;
-    }
-
-    body { min-height: 100vh; }
-
-    button, input, select { font: inherit; }
-
-    button, a, input, select {
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    button:focus-visible, a:focus-visible,
-    input:focus-visible, select:focus-visible {
-      outline: 3px solid #9bb8ff;
-      outline-offset: 3px;
-    }
-
-    .portal-layout {
-      display: flex;
+    html, body { margin: 0; }
+    body {
       min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      font-size: 14px;
+      -webkit-font-smoothing: antialiased;
     }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 3px solid #9bb8ff; outline-offset: 2px; }
+    .hidden { display: none !important; }
+    .num { font-variant-numeric: tabular-nums; }
+    .i { width: 18px; height: 18px; flex-shrink: 0; }
+    .i svg { width: 100%; height: 100%; display: block; }
 
-    /* Sidebar */
-
-    #sidebar-container {
-      width: 250px;
-      flex-shrink: 0;
-      background: #fbfcff;
-      border-right: 1px solid var(--line);
-    }
+    /* ---------- Layout ---------- */
+    .app { display: grid; grid-template-columns: 252px minmax(0, 1fr); min-height: 100vh; }
 
     .sidebar {
-      position: sticky;
-      top: 0;
-      display: flex;
-      flex-direction: column;
-      min-height: 100vh;
-      padding: 24px 16px;
+      position: sticky; top: 0; height: 100vh;
+      display: flex; flex-direction: column; gap: 6px;
+      padding: 22px 16px;
+      background: var(--surface);
+      border-right: 1px solid var(--line);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; padding: 4px 8px 22px; }
+    .brand-mark {
+      display: grid; place-items: center; width: 42px; height: 42px; border-radius: 14px;
+      background: linear-gradient(135deg, #356dff, #22c3e6);
+      box-shadow: 0 8px 20px rgba(53, 109, 255, .28);
+    }
+    .brand-mark span { display: flex; gap: 6px; }
+    .brand-mark span i { width: 7px; height: 11px; border-radius: 4px; background: #fff; }
+    .brand-name { font-size: 17px; font-weight: 800; letter-spacing: -.03em; }
+    .brand-name b { color: var(--blue); }
+    .brand-sub { font-size: 10px; font-weight: 700; letter-spacing: .12em; color: var(--muted); margin-top: 2px; }
+
+    .nav-label { margin: 10px 10px 4px; font-size: 10px; font-weight: 800; letter-spacing: .14em; color: #a0abbd; text-transform: uppercase; }
+    .nav { display: flex; flex-direction: column; gap: 2px; }
+    .nav button {
+      display: flex; align-items: center; gap: 12px; width: 100%;
+      padding: 11px 12px; border: 0; border-radius: 12px; background: transparent;
+      color: var(--ink-2); font-size: 13px; font-weight: 600; text-align: left;
+      transition: background .15s, color .15s;
+    }
+    .nav button:hover { background: var(--surface-2); color: var(--ink); }
+    .nav button.active { background: var(--blue-soft); color: var(--blue-600); font-weight: 700; }
+    .nav button .count {
+      margin-left: auto; min-width: 20px; padding: 1px 7px; border-radius: 999px;
+      background: var(--blue); color: #fff; font-size: 11px; font-weight: 700; text-align: center;
     }
 
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 0 7px 23px;
-      margin-bottom: 20px;
-      border-bottom: 1px solid var(--line);
+    .sidebar-robot {
+      margin-top: auto; padding: 14px; border-radius: 16px;
+      background: linear-gradient(160deg, var(--screen-2), var(--screen)); color: #dce7ff;
     }
+    .sidebar-robot .row { display: flex; align-items: center; gap: 10px; }
+    .sidebar-robot .mini-face { display: flex; gap: 5px; padding: 9px 10px; border-radius: 10px; background: #071022; }
+    .sidebar-robot .mini-face i { width: 8px; height: 11px; border-radius: 4px; background: #53d9ed; box-shadow: 0 0 8px rgba(83, 217, 237, .8); }
+    .sidebar-robot .name { font-weight: 700; font-size: 13px; color: #fff; }
+    .sidebar-robot .sub { font-size: 11px; color: #9fb0d0; margin-top: 2px; }
+    .logout { margin-top: 8px; }
 
-    .brand-icon {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 43px;
-      height: 43px;
-      border-radius: 14px;
-      background: linear-gradient(135deg, #467cff, #53d9ed);
-      color: #fff;
-      font-size: 21px;
-      font-weight: 800;
-      box-shadow: 0 8px 18px rgba(53,109,255,.2);
-    }
+    main { min-width: 0; padding: 26px 32px 40px; }
 
-    .brand-name {
-      font-size: 17px;
-      font-weight: 800;
-      letter-spacing: -.04em;
-    }
-
-    .brand-name span { color: var(--blue); }
-
-    .brand-caption {
-      margin-top: 4px;
-      color: var(--muted);
-      font-size: 9px;
-      font-weight: 700;
-      letter-spacing: .1em;
-    }
-
-    .nav-label {
-      margin: 12px 10px 8px;
-      color: #9aa6b8;
-      font-size: 10px;
-      font-weight: 800;
-      letter-spacing: .13em;
-      text-transform: uppercase;
-    }
-
-    .nav-link {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      width: 100%;
-      padding: 12px 13px;
-      margin: 4px 0;
-      border: 1px solid transparent;
-      border-radius: 12px;
-      background: transparent;
-      color: var(--muted);
-      text-align: left;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: .2s ease;
-    }
-
-    .nav-link:hover {
-      background: #f0f5ff;
-      color: var(--blue);
-    }
-
-    .nav-link.active {
-      background: #edf3ff;
-      border-color: #dce7ff;
-      color: #285be8;
-    }
-
-    .nav-icon {
-      display: inline-flex;
-      width: 21px;
-      justify-content: center;
-      font-size: 17px;
-    }
-
-    .sidebar-bottom {
-      margin-top: auto;
-      padding-top: 18px;
-      border-top: 1px solid var(--line);
-    }
-
-    /* Main layout */
-
-    main {
-      min-width: 0;
-      flex: 1;
-      padding: 30px;
-      background: #fff;
-    }
-
-    .portal-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      padding: 19px 23px;
-      margin-bottom: 27px;
-      border: 1px solid var(--line);
-      border-radius: 19px;
-      background: rgba(255,255,255,.96);
-      box-shadow: 0 6px 20px rgba(30,55,100,.035);
-    }
-
-    .header-eyebrow {
-      margin-bottom: 6px;
-      color: var(--blue);
-      font-size: 10px;
-      font-weight: 800;
-      letter-spacing: .13em;
-    }
-
-    .page-title {
-      margin: 0;
-      color: var(--ink);
-      font-size: 24px;
-      font-weight: 800;
-      letter-spacing: -.045em;
-    }
-
-    .header-right {
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      flex-wrap: wrap;
-      gap: 12px;
-    }
-
-    .user-badge {
-      color: var(--muted);
-      font-size: 11px;
-      font-weight: 700;
-    }
-
-    .status-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 8px 11px;
-      border: 1px solid #dce7ff;
-      border-radius: 999px;
-      background: #f4f7ff;
-      color: var(--blue);
-      font-size: 9px;
-      font-weight: 800;
-      letter-spacing: .04em;
-      white-space: nowrap;
-    }
-
-    .status-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #f59e0b;
-    }
-
-    .status-dot.connected {
-      background: #10b981;
-      box-shadow: 0 0 0 4px rgba(16,185,129,.1);
-    }
-
-    .status-dot.disconnected { background: #ef4444; }
-
-    .hidden { display: none !important; }
-
-    .view-panel { animation: appear .25s ease; }
-
-    @keyframes appear {
-      from { opacity: .5; transform: translateY(5px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    /* Cards */
-
-    .card {
-      min-width: 0;
-      padding: 24px;
-      border: 1px solid var(--line);
-      border-radius: 22px;
-      background: #fff;
-      box-shadow: 0 10px 30px rgba(30,55,100,.045);
-    }
-
-    .card-heading {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 10px;
-      padding-bottom: 15px;
-      margin-bottom: 19px;
-      border-bottom: 1px solid #edf1f7;
-      color: var(--muted);
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: .09em;
-      text-transform: uppercase;
-    }
-
-    .section-title {
-      margin: 0 0 8px;
-      font-size: 20px;
-      font-weight: 800;
-      letter-spacing: -.04em;
-    }
-
-    .muted {
-      color: var(--muted);
-      line-height: 1.7;
-    }
-
-    .small-text { font-size: 12px; }
+    .topbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 22px; flex-wrap: wrap; }
+    .eyebrow { font-size: 11px; font-weight: 800; letter-spacing: .14em; color: var(--muted); text-transform: uppercase; }
+    .page-title { margin: 6px 0 0; font-size: 28px; font-weight: 800; letter-spacing: -.035em; }
+    .page-sub { margin: 4px 0 0; color: var(--muted); }
+    .top-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
     .pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 7px 11px;
-      border: 1px solid #dce7ff;
-      border-radius: 999px;
-      background: #f4f7ff;
-      color: var(--blue);
-      font-size: 9px;
-      font-weight: 800;
-      letter-spacing: .04em;
+      display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px;
+      border: 1px solid var(--line); border-radius: 999px; background: var(--surface);
+      font-size: 12px; font-weight: 700; color: var(--ink-2); white-space: nowrap;
     }
+    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #b8c2d3; flex-shrink: 0; }
+    .tone-good .dot, .dot.good { background: var(--good); box-shadow: 0 0 0 3px rgba(12, 163, 12, .14); }
+    .tone-warning .dot, .dot.warning { background: var(--warning); box-shadow: 0 0 0 3px rgba(250, 178, 25, .18); }
+    .tone-critical .dot, .dot.critical { background: var(--critical); box-shadow: 0 0 0 3px rgba(208, 59, 59, .14); }
+    .user-chip { display: inline-flex; align-items: center; gap: 10px; padding: 4px 12px 4px 4px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
+    .avatar { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: linear-gradient(135deg, #356dff, #22c3e6); color: #fff; font-weight: 800; font-size: 12px; }
+    .user-chip .who { font-size: 12px; font-weight: 700; line-height: 1.2; }
+    .user-chip .role { font-size: 10px; font-weight: 700; color: var(--muted); letter-spacing: .08em; }
 
-    .dashboard-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
-      gap: 24px;
+    /* ---------- Cards ---------- */
+    .grid { display: grid; gap: 18px; }
+    .cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .cols-main { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+    .cols-even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .stack { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+    .mt { margin-top: 18px; }
+
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; min-width: 0; }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+    .card-title { margin: 0; font-size: 15px; font-weight: 800; letter-spacing: -.01em; }
+    .card-sub { margin: 3px 0 0; font-size: 12px; color: var(--muted); }
+    .muted { color: var(--muted); }
+    .small { font-size: 12px; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line);
+      background: var(--surface); color: var(--ink); font-size: 13px; font-weight: 700;
+      transition: background .15s, border-color .15s, transform .1s;
     }
+    .btn:hover { background: var(--surface-2); border-color: #d6deeb; }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary { background: var(--blue); border-color: var(--blue); color: #fff; box-shadow: 0 6px 16px rgba(53, 109, 255, .25); }
+    .btn-primary:hover { background: var(--blue-600); border-color: var(--blue-600); }
+    .btn-sm { padding: 7px 11px; font-size: 12px; border-radius: 10px; }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
 
-    .main-column {
-      display: flex;
-      flex-direction: column;
-      gap: 24px;
-      min-width: 0;
+    .seg { display: inline-flex; padding: 3px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); gap: 2px; }
+    .seg button { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border: 0; border-radius: 9px; background: transparent; font-size: 12px; font-weight: 700; color: var(--ink-2); }
+    .seg button.active { background: var(--surface); color: var(--blue-600); box-shadow: 0 1px 3px rgba(20, 35, 59, .1); }
+
+    /* ---------- Stat tiles ---------- */
+    .tile { display: flex; flex-direction: column; gap: 10px; }
+    .tile-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .tile-label { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: var(--ink-2); }
+    .tile-icon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; background: var(--blue-soft); color: var(--blue); }
+    .tile-icon .i { width: 16px; height: 16px; }
+    .tile-value { font-size: 30px; font-weight: 800; letter-spacing: -.04em; line-height: 1; }
+    .tile-value small { font-size: 15px; font-weight: 700; color: var(--muted); letter-spacing: 0; margin-left: 2px; }
+    .tile-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; min-height: 36px; }
+    .tile-note { font-size: 11px; color: var(--muted); line-height: 1.4; }
+    .spark { width: 120px; height: 36px; flex-shrink: 0; overflow: visible; }
+
+    .status-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .status-chip.good { background: var(--good-soft); color: #0a6f0a; }
+    .status-chip.warning { background: var(--warning-soft); color: var(--warning-ink); }
+    .status-chip.critical { background: var(--critical-soft); color: #a52525; }
+    .status-chip.none { background: var(--surface-2); color: var(--muted); }
+
+    /* ---------- Robot status ---------- */
+    .robot-hero { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+    .robot-hero .face-mini { width: 74px; height: 56px; border-radius: 16px; background: var(--screen); display: flex; align-items: center; justify-content: center; gap: 9px; box-shadow: inset 0 0 0 1px #1d2c4a; }
+    .robot-hero .face-mini i { width: 13px; height: 18px; border-radius: 6px; background: var(--eye, #53d9ed); box-shadow: 0 0 10px var(--eye, #53d9ed); transition: .3s; }
+    .robot-hero h3 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -.03em; }
+    .robot-hero .meta { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 6px; font-size: 12px; color: var(--muted); }
+    .robot-hero .meta b { color: var(--ink-2); font-weight: 700; }
+    .robot-hero .actions { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .facts { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; margin: 0; font-size: 13px; }
+    .facts dt { color: var(--muted); font-weight: 600; }
+    .facts dd { margin: 0; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+
+    /* ---------- Camera ---------- */
+    .cam {
+      position: relative; aspect-ratio: 16 / 10; width: 100%; border-radius: 16px; overflow: hidden;
+      background: radial-gradient(120% 90% at 50% 0%, var(--screen-2), var(--screen));
+      isolation: isolate;
     }
-
-    /* Robot preview */
-
-    .robot-screen {
-      position: relative;
-      display: flex;
-      min-height: 265px;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      margin-bottom: 19px;
-      border: 1px solid #dce5f2;
-      border-radius: 17px;
-      background:
-        radial-gradient(ellipse at 50% 40%, rgba(83,217,237,.14), transparent 42%),
-        linear-gradient(145deg, #101d32, #080d17);
+    .cam.tall { aspect-ratio: 16 / 9; }
+    .cam img, .cam video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: none; background: #000; }
+    .cam[data-state="robot-live"] img { display: block; }
+    .cam[data-state="device-live"] video { display: block; }
+    .cam-empty {
+      position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 10px; padding: 24px; text-align: center; color: #c7d4ee;
     }
-
-    .robot-grid {
-      position: absolute;
-      inset: 0;
-      opacity: .35;
-      background-image:
-        linear-gradient(rgba(140,174,230,.14) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(140,174,230,.14) 1px, transparent 1px);
+    .cam-empty .ring { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; background: rgba(83, 217, 237, .08); color: #53d9ed; box-shadow: inset 0 0 0 1px rgba(83, 217, 237, .25); }
+    .cam-empty .ring .i { width: 24px; height: 24px; }
+    .cam-empty b { color: #fff; font-size: 14px; }
+    .cam-empty p { margin: 0; max-width: 360px; font-size: 12px; line-height: 1.6; color: #9fb0d0; }
+    .cam[data-state="robot-live"] .cam-empty, .cam[data-state="device-live"] .cam-empty { display: none; }
+    .cam::after {
+      content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+      background-image: linear-gradient(rgba(255, 255, 255, .025) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .025) 1px, transparent 1px);
       background-size: 28px 28px;
     }
+    .cam[data-state="robot-live"]::after, .cam[data-state="device-live"]::after { display: none; }
+    .cam-badges { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; justify-content: space-between; gap: 8px; z-index: 2; pointer-events: none; }
+    .badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: rgba(6, 12, 24, .62); backdrop-filter: blur(6px); color: #fff; font-size: 11px; font-weight: 700; letter-spacing: .04em; }
+    .badge .rec { width: 7px; height: 7px; border-radius: 50%; background: #ff4d4d; animation: pulse 1.4s infinite; }
+    .cam:not([data-state$="live"]) .badge.live-only { display: none; }
+    @keyframes pulse { 50% { opacity: .35; } }
 
-    .robot-eyes {
-      z-index: 1;
-      display: flex;
-      align-items: center;
-      gap: 48px;
-      margin-bottom: 24px;
+    .cam-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+    .mini-stat { padding: 12px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line-2); min-width: 0; }
+    .mini-stat .k { font-size: 11px; font-weight: 700; color: var(--muted); }
+    .mini-stat .v { margin-top: 4px; font-size: 15px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .field { width: 100%; padding: 11px 13px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); outline: none; transition: border-color .15s, box-shadow .15s; }
+    .field:focus { border-color: #9bb8ff; box-shadow: 0 0 0 4px rgba(53, 109, 255, .12); }
+    select.field { width: auto; padding: 8px 12px; font-size: 12px; font-weight: 600; }
+
+    /* ---------- EMO face ---------- */
+    .face-screen {
+      position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+      height: 230px; border-radius: 18px; overflow: hidden;
+      background: radial-gradient(90% 80% at 50% 30%, #13284c, var(--screen));
+      box-shadow: inset 0 0 0 1px #1d2c4a;
     }
-
-    .robot-eye {
-      width: 38px;
-      height: 38px;
-      border-radius: 50%;
-      background: #53d9ed;
-      box-shadow: 0 0 24px rgba(83,217,237,.8);
-      transition: all .2s ease;
+    .face { --eye: #53d9ed; position: relative; display: flex; flex-direction: column; align-items: center; gap: 22px; }
+    .face-eyes { display: flex; gap: 44px; align-items: center; height: 70px; }
+    .eye {
+      width: 54px; height: 64px; border-radius: 20px; background: var(--eye);
+      box-shadow: 0 0 22px color-mix(in srgb, var(--eye) 70%, transparent);
+      transition: all .35s ease; animation: blink 5s infinite; transform-origin: center;
     }
+    .mouth { width: 34px; height: 6px; border-radius: 6px; background: var(--eye); opacity: .85; transition: all .35s ease; }
+    .zzz { position: absolute; right: -44px; top: -18px; color: #c4b5fd; font-weight: 800; font-size: 16px; opacity: 0; letter-spacing: 4px; }
+    @keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.08); } }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes float { 0% { transform: translateY(6px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(-14px); opacity: 0; } }
 
-    .expression-label {
-      z-index: 1;
-      padding: 8px 12px;
-      border: 1px solid rgba(194,214,247,.22);
-      border-radius: 9px;
-      background: rgba(6,13,25,.8);
-      color: #c9d7ed;
-      font-size: 10px;
-      letter-spacing: .12em;
+    .face[data-expr="happy"] { --eye: #34d399; }
+    .face[data-expr="happy"] .eye { height: 30px; background: transparent; border: 9px solid var(--eye); border-bottom: 0; border-radius: 40px 40px 0 0; box-shadow: none; animation: none; filter: drop-shadow(0 0 8px var(--eye)); }
+    .face[data-expr="happy"] .mouth { width: 48px; height: 22px; background: transparent; border: 6px solid var(--eye); border-top: 0; border-radius: 0 0 30px 30px; }
+    .face[data-expr="curious"] { --eye: #fbbf24; }
+    .face[data-expr="curious"] .eye:last-child { width: 40px; height: 46px; transform: translateY(-10px); }
+    .face[data-expr="curious"] .mouth { width: 22px; transform: translateX(14px) rotate(-12deg); }
+    .face[data-expr="surprised"] { --eye: #60a5fa; }
+    .face[data-expr="surprised"] .eye { width: 62px; height: 62px; border-radius: 50%; }
+    .face[data-expr="surprised"] .mouth { width: 24px; height: 26px; background: transparent; border: 6px solid var(--eye); border-radius: 50%; }
+    .face[data-expr="sleepy"] { --eye: #a78bfa; }
+    .face[data-expr="sleepy"] .eye { height: 9px; border-radius: 6px; animation: none; opacity: .8; }
+    .face[data-expr="sleepy"] .mouth { width: 16px; opacity: .5; }
+    .face[data-expr="sleepy"] .zzz { animation: float 2.4s infinite; }
+    .face[data-expr="processing"] { --eye: #818cf8; }
+    .face[data-expr="processing"] .eye { width: 46px; height: 46px; border-radius: 50%; background: transparent; border: 7px solid var(--eye); border-right-color: transparent; animation: spin 1s linear infinite; box-shadow: none; filter: drop-shadow(0 0 6px var(--eye)); }
+    .face[data-expr="processing"] .mouth { width: 44px; animation: pulse 1s infinite; }
+    .face-caption { position: absolute; bottom: 12px; font-size: 10px; font-weight: 800; letter-spacing: .2em; color: #6f86b3; }
+
+    .expr-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+    .expr-btn {
+      display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px;
+      border: 1px solid var(--line); border-radius: 14px; background: var(--surface); font-size: 12px; font-weight: 700; color: var(--ink-2);
+      transition: all .15s;
     }
+    .expr-btn span { font-size: 18px; line-height: 1; }
+    .expr-btn:hover { border-color: #c9d6f2; background: var(--surface-2); }
+    .expr-btn.active { border-color: var(--blue); background: var(--blue-soft); color: var(--blue-600); box-shadow: 0 0 0 3px rgba(53, 109, 255, .12); }
+    .delivery { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 12px; color: var(--muted); }
 
-    .screen-caption {
-      position: absolute;
-      bottom: 12px;
-      left: 13px;
-      z-index: 1;
-      color: #a9bad5;
-      font-size: 9px;
-      letter-spacing: .1em;
+    /* ---------- Chart ---------- */
+    .chart-wrap { position: relative; }
+    .chart { display: block; width: 100%; height: 250px; overflow: visible; touch-action: none; }
+    .chart text { font-family: inherit; font-size: 11px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+    .chart-empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 13px; }
+    .tooltip {
+      position: absolute; pointer-events: none; z-index: 5; min-width: 120px;
+      padding: 9px 11px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line);
+      box-shadow: 0 10px 30px rgba(20, 35, 59, .14); font-size: 12px; transform: translate(-50%, -100%);
     }
+    .tooltip .tv { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 800; color: var(--ink); }
+    .tooltip .tv i { width: 14px; height: 2px; border-radius: 2px; background: var(--series); }
+    .tooltip .tk { margin-top: 2px; color: var(--muted); font-weight: 600; }
+    .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .data-table th { text-align: left; padding: 9px 10px; font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; border-bottom: 1px solid var(--line); }
+    .data-table td { padding: 10px; border-bottom: 1px solid var(--line-2); }
+    .data-table td.r, .data-table th.r { text-align: right; }
 
-    .button-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0,1fr));
-      gap: 10px;
+    /* ---------- Log ---------- */
+    .log { display: flex; flex-direction: column; gap: 2px; height: 332px; overflow-y: auto; margin: 0 -8px; padding: 0 8px; }
+    .log-item { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: start; padding: 8px 6px; border-radius: 10px; font-size: 12.5px; line-height: 1.45; }
+    .log-item:hover { background: var(--surface-2); }
+    .log-ico { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; font-size: 11px; font-weight: 800; }
+    .log-item.info .log-ico { background: var(--blue-soft); color: var(--blue); }
+    .log-item.good .log-ico { background: var(--good-soft); color: var(--good); }
+    .log-item.warn .log-ico { background: var(--warning-soft); color: var(--warning-ink); }
+    .log-item.error .log-ico { background: var(--critical-soft); color: var(--critical); }
+    .log-time { color: var(--muted); font-size: 11px; white-space: nowrap; padding-top: 2px; }
+
+    /* ---------- Chat ---------- */
+    .chat-card { display: flex; flex-direction: column; min-height: 640px; padding: 0; overflow: hidden; }
+    .chat-head { display: flex; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+    .chat-body { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 14px; background: linear-gradient(180deg, var(--surface-2), var(--surface) 140px); }
+    .msg { display: flex; gap: 10px; max-width: 82%; align-items: flex-end; }
+    .msg .bubble { padding: 11px 14px; border-radius: 18px; line-height: 1.55; font-size: 13.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .msg .meta { font-size: 10.5px; color: var(--muted); margin: 0 6px 4px; font-weight: 600; }
+    .msg.robot .bubble { background: var(--surface); border: 1px solid var(--line); border-bottom-left-radius: 6px; }
+    .msg.robot.error .bubble { background: var(--warning-soft); border-color: #f6dfa5; color: #5d4300; }
+    .msg.user { align-self: flex-end; flex-direction: row-reverse; }
+    .msg.user .bubble { background: var(--blue); color: #fff; border-bottom-right-radius: 6px; }
+    .msg-col { display: flex; flex-direction: column; min-width: 0; }
+    .msg.user .msg-col { align-items: flex-end; }
+    .bot-ava { width: 30px; height: 30px; border-radius: 10px; background: var(--screen); display: flex; align-items: center; justify-content: center; gap: 4px; flex-shrink: 0; }
+    .bot-ava i { width: 5px; height: 8px; border-radius: 3px; background: #53d9ed; }
+    .typing .bubble { display: flex; gap: 5px; padding: 14px; }
+    .typing .bubble i { width: 7px; height: 7px; border-radius: 50%; background: #a9b6cc; animation: bounce 1.2s infinite; }
+    .typing .bubble i:nth-child(2) { animation-delay: .15s; }
+    .typing .bubble i:nth-child(3) { animation-delay: .3s; }
+    @keyframes bounce { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-5px); } }
+    .chat-empty { margin: auto; text-align: center; color: var(--muted); max-width: 320px; }
+    .chat-foot { padding: 14px 16px 16px; border-top: 1px solid var(--line); background: var(--surface); }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+    .chip { padding: 6px 11px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); font-size: 12px; font-weight: 600; color: var(--ink-2); }
+    .chip:hover { border-color: #c9d6f2; color: var(--blue-600); }
+    .composer { display: flex; gap: 8px; }
+
+    /* ---------- D-pad ---------- */
+    .dpad { display: grid; grid-template-columns: repeat(3, 56px); grid-template-rows: repeat(3, 56px); gap: 8px; justify-content: center; margin: 4px auto 0; }
+    .dpad button { border: 1px solid var(--line); border-radius: 16px; background: var(--surface-2); font-size: 18px; color: var(--ink-2); transition: all .12s; }
+    .dpad button:hover { background: var(--blue-soft); color: var(--blue-600); border-color: #c9d6f2; }
+    .dpad button:active, .dpad button.pressed { background: var(--blue); color: #fff; border-color: var(--blue); transform: scale(.96); }
+    .dpad .stop { background: var(--critical-soft); color: var(--critical); font-size: 12px; font-weight: 800; }
+    .dpad .ghost { visibility: hidden; }
+
+    /* ---------- Translator / team / admin ---------- */
+    textarea.field { min-height: 120px; resize: vertical; line-height: 1.55; }
+    .result { padding: 18px; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--line); min-height: 96px; font-size: 16px; line-height: 1.6; overflow-wrap: anywhere; }
+    .history { display: flex; flex-direction: column; gap: 8px; }
+    .history-item { padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line-2); background: var(--surface-2); }
+    .history-item .src { font-size: 12px; color: var(--muted); }
+    .history-item .dst { margin-top: 3px; font-weight: 700; overflow-wrap: anywhere; }
+
+    .team { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .member { padding: 18px; border-radius: 18px; border: 1px solid var(--line); background: linear-gradient(180deg, var(--surface), var(--surface-2)); }
+    .member .avatar { width: 44px; height: 44px; font-size: 15px; border-radius: 14px; }
+    .member h4 { margin: 14px 0 2px; font-size: 15px; font-weight: 800; }
+    .member .role { font-size: 12px; font-weight: 700; color: var(--blue-600); }
+    .member p { margin: 8px 0 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
+    .role-badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: .05em; }
+    .role-badge.admin { background: var(--blue-soft); color: var(--blue-600); }
+    .role-badge.customer { background: var(--surface-2); color: var(--ink-2); border: 1px solid var(--line); }
+
+    footer { margin-top: 28px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+
+    .view { animation: rise .25s ease; }
+    @keyframes rise { from { transform: translateY(6px); } }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 1200px) {
+      .cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .team { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
-
-    .control-btn {
-      padding: 12px 8px;
-      border: 1px solid #e1e8f4;
-      border-radius: 12px;
-      background: #f8faff;
-      color: #334663;
-      font-size: 10px;
-      font-weight: 800;
-      cursor: pointer;
-      transition: all .2s ease;
+    @media (max-width: 980px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar { position: sticky; top: 0; z-index: 20; height: auto; flex-direction: row; align-items: center; gap: 10px; padding: 10px 16px; border-right: 0; border-bottom: 1px solid var(--line); overflow-x: auto; }
+      .brand { padding: 0; }
+      .brand-text, .nav-label, .sidebar-robot { display: none; }
+      .nav { flex-direction: row; }
+      .nav button { white-space: nowrap; padding: 9px 11px; }
+      .nav button .label { display: none; }
+      .nav button.active .label { display: inline; }
+      .logout { margin: 0 0 0 auto; }
+      main { padding: 20px 16px 32px; }
+      .cols-main, .cols-even { grid-template-columns: 1fr; }
+      .cam-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
-
-    .control-btn:hover {
-      transform: translateY(-1px);
-      border-color: #b8cbff;
-      background: #eef4ff;
+    @media (max-width: 980px) {
+      .sidebar { scrollbar-width: none; }
+      .sidebar::-webkit-scrollbar { display: none; }
     }
-
-    .control-btn.active {
-      border-color: #a9c1ff;
-      background: #edf3ff;
-      color: #285be8;
-    }
-
-    /* Translator */
-
-    .field {
-      width: 100%;
-      min-width: 0;
-      padding: 13px 14px;
-      border: 1px solid #dfe6f2;
-      border-radius: 12px;
-      background: #fff;
-      color: var(--ink);
-      font-size: 12px;
-    }
-
-    .field::placeholder { color: #9aa6b8; }
-
-    .field:focus {
-      outline: none;
-      border-color: #7ea2ff;
-      box-shadow: 0 0 0 3px rgba(83,128,255,.12);
-    }
-
-    .translator-row {
-      display: grid;
-      grid-template-columns: minmax(0,1fr) auto;
-      gap: 10px;
-    }
-
-    .primary-btn {
-      padding: 12px 18px;
-      border: 1px solid #356dff;
-      border-radius: 12px;
-      background: linear-gradient(135deg,#467cff,#285be8);
-      color: white;
-      font-size: 11px;
-      font-weight: 800;
-      box-shadow: 0 8px 18px rgba(53,109,255,.17);
-      cursor: pointer;
-      transition: all .2s ease;
-    }
-
-    .primary-btn:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 12px 24px rgba(53,109,255,.24);
-    }
-
-    .output-box {
-      min-height: 68px;
-      padding: 14px;
-      border: 1px solid #e1e9f6;
-      border-radius: 13px;
-      background: #f8faff;
-      font-size: 12px;
-      line-height: 1.7;
-      overflow-wrap: anywhere;
-    }
-
-    .output-label {
-      margin-bottom: 7px;
-      color: var(--muted);
-      font-size: 9px;
-      font-weight: 800;
-      letter-spacing: .1em;
-    }
-
-    #translation-output { color: var(--cyan); }
-
-    /* Logs */
-
-    .metric-grid {
-      display: grid;
-      grid-template-columns: repeat(2,minmax(0,1fr));
-      gap: 10px;
-      margin-bottom: 15px;
-    }
-
-    .metric-card {
-      padding: 15px;
-      border: 1px solid #e5ebf5;
-      border-radius: 15px;
-      background: linear-gradient(180deg,#fff,#fbfcff);
-    }
-
-    .metric-label {
-      color: var(--muted);
-      font-size: 9px;
-      font-weight: 800;
-      letter-spacing: .07em;
-      text-transform: uppercase;
-    }
-
-    .metric-value {
-      margin-top: 9px;
-      font-size: 13px;
-      font-weight: 800;
-    }
-
-    #logs-container {
-      height: 430px;
-      max-height: 60vh;
-      overflow-y: auto;
-      padding: 13px;
-      border: 1px solid #e6edf7;
-      border-radius: 14px;
-      background: #f8faff;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 10px;
-      line-height: 1.7;
-    }
-
-    .log-line {
-      padding: 7px 0;
-      border-bottom: 1px solid #edf1f7;
-      color: #65738a;
-      overflow-wrap: anywhere;
-    }
-
-    .log-line:last-child { border-bottom: 0; }
-
-    .secondary-btn {
-      padding: 11px;
-      border: 1px solid #dce4f1;
-      border-radius: 12px;
-      background: #fff;
-      color: var(--ink);
-      font-size: 11px;
-      font-weight: 800;
-      cursor: pointer;
-      transition: .2s ease;
-    }
-
-    .secondary-btn:hover {
-      border-color: #a8c0ff;
-      background: #f5f8ff;
-    }
-
-    /* Team and admin */
-
-    .team-grid {
-      display: grid;
-      grid-template-columns: repeat(3,minmax(0,1fr));
-      gap: 15px;
-    }
-
-    .team-card {
-      padding: 18px;
-      border: 1px solid #e6edf7;
-      border-radius: 16px;
-      background: #fff;
-      transition: .2s ease;
-    }
-
-    .team-card:hover {
-      transform: translateY(-3px);
-      border-color: #cbd9f5;
-      box-shadow: 0 12px 26px rgba(30,55,100,.06);
-    }
-
-    .team-number {
-      display: inline-flex;
-      width: 30px;
-      height: 30px;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 12px;
-      border-radius: 10px;
-      background: #eef4ff;
-      color: var(--blue);
-      font-size: 11px;
-      font-weight: 800;
-    }
-
-    .team-role {
-      margin-bottom: 8px;
-      font-size: 12px;
-      font-weight: 800;
-    }
-
-    .team-description {
-      color: var(--muted);
-      font-size: 11px;
-      line-height: 1.7;
-    }
-
-    footer {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 20px 2px;
-      margin-top: 25px;
-      border-top: 1px solid var(--line);
-      color: var(--muted);
-      font-size: 10px;
-    }
-
-    @media (max-width: 1100px) {
-      .dashboard-grid {
-        grid-template-columns: minmax(0,1fr);
-      }
-      .team-grid {
-        grid-template-columns: repeat(2,minmax(0,1fr));
-      }
-    }
-
-    @media (max-width: 800px) {
-      .portal-layout { display: block; }
-      #sidebar-container {
-        width: 100%;
-        border-right: 0;
-        border-bottom: 1px solid var(--line);
-      }
-      .sidebar {
-        position: static;
-        min-height: auto;
-        padding: 15px;
-      }
-      .brand {
-        padding-bottom: 13px;
-        margin-bottom: 12px;
-      }
-      .nav-label { display: none; }
-      .nav-links {
-        display: flex;
-        gap: 6px;
-        overflow-x: auto;
-      }
-      .nav-link {
-        width: auto;
-        flex-shrink: 0;
-        margin: 0;
-        white-space: nowrap;
-      }
-      .sidebar-bottom {
-        margin-top: 12px;
-        padding-top: 10px;
-      }
-      main { padding: 18px; }
-      #logs-container { height: 300px; }
-    }
-
     @media (max-width: 560px) {
-      .portal-header {
-        align-items: flex-start;
-        flex-direction: column;
-        padding: 16px;
-      }
-      .page-title { font-size: 21px; }
-      .card { padding: 17px; border-radius: 17px; }
-      .robot-screen { min-height: 220px; }
-      .robot-eyes { gap: 35px; }
-      .robot-eye { width: 31px; height: 31px; }
-      .button-grid { gap: 6px; }
-      .control-btn { padding: 11px 4px; font-size: 9px; }
-      .translator-row { grid-template-columns: 1fr; }
-      .team-grid { grid-template-columns: 1fr; }
-      #logs-container { height: 260px; max-height: 45vh; }
+      .brand, .logout .label, .nav button.active .label { display: none; }
+      .nav button, .logout { padding: 9px; }
+      .nav { gap: 0; }
+      .cols-4, .team { grid-template-columns: 1fr; }
+      .page-title { font-size: 23px; }
+      .msg { max-width: 92%; }
+      .robot-hero .actions { margin-left: 0; }
     }
-
     @media (prefers-reduced-motion: reduce) {
-      *,*::before,*::after {
-        animation-duration: .01ms !important;
-        transition-duration: .01ms !important;
-        scroll-behavior: auto !important;
-      }
+      *, *::before, *::after { animation: none !important; transition: none !important; }
     }
   </style>
 </head>
 
 <body>
-  <div class="portal-layout">
-
-    <!-- Sidebar -->
-    <div id="sidebar-container">
-      <aside class="sidebar">
-        <div class="brand">
-          <div class="brand-icon">E</div>
-          <div>
-            <div class="brand-name">EMO <span>OS</span></div>
-            <div class="brand-caption">ROBOT CONTROL PLATFORM</div>
-          </div>
+  <div class="app">
+    <!-- ================= Sidebar ================= -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark"><span><i></i><i></i></span></div>
+        <div class="brand-text">
+          <div class="brand-name">EMO <b>OS</b></div>
+          <div class="brand-sub">ROBOT CONTROL CENTER</div>
         </div>
-
-        <div class="nav-label">Workspace</div>
-        <nav class="nav-links">
-          <button id="nav-dashboard" class="nav-link active" onclick="switchTab('dashboard')">
-            <span class="nav-icon">▦</span> Dashboard
-          </button>
-          <button id="nav-vision" class="nav-link" onclick="switchTab('vision')">
-            <span class="nav-icon">◎</span> Computer Vision
-          </button>
-          <button id="nav-settings" class="nav-link" onclick="switchTab('settings')">
-            <span class="nav-icon">⚙</span> Settings & Team
-          </button>
-          <button id="nav-admin" class="nav-link hidden" onclick="switchTab('admin')">
-            <span class="nav-icon">♙</span> Admin Console
-          </button>
-        </nav>
-
-        <div class="sidebar-bottom">
-          <button class="nav-link" onclick="handleLogout()">
-            <span class="nav-icon">↪</span> Log out
-          </button>
-        </div>
-      </aside>
-    </div>
-
-    <!-- Main content -->
-    <main>
-      <div id="header-container">
-        <header class="portal-header">
-          <div>
-            <div class="header-eyebrow">EMO ROBOT OS / CONTROL CENTER</div>
-            <h1 id="page-title" class="page-title">Robot Dashboard</h1>
-          </div>
-          <div class="header-right">
-            <span id="connection-status" class="status-pill">
-              <span id="connection-dot" class="status-dot"></span>
-              CONNECTING
-            </span>
-            <span id="current-user-badge" class="user-badge">User</span>
-          </div>
-        </header>
       </div>
 
-      <!-- Dashboard -->
-      <section id="view-dashboard" class="view-panel">
-        <div class="dashboard-grid">
+      <div class="nav-label">Workspace</div>
+      <nav class="nav" aria-label="Sections">
+        <button data-view="overview"><span class="i" data-icon="grid"></span><span class="label">Overview</span></button>
+        <button data-view="camera"><span class="i" data-icon="camera"></span><span class="label">Camera</span></button>
+        <button data-view="control"><span class="i" data-icon="chat"></span><span class="label">Talk &amp; Control</span><span id="chat-count" class="count hidden">0</span></button>
+        <button data-view="translator"><span class="i" data-icon="globe"></span><span class="label">Translator</span></button>
+        <button data-view="team"><span class="i" data-icon="users"></span><span class="label">Team</span></button>
+        <button data-view="admin" id="nav-admin" class="hidden"><span class="i" data-icon="shield"></span><span class="label">Admin</span></button>
+      </nav>
 
-          <div class="main-column">
-            <!-- Robot controls -->
-            <div class="card">
-              <div class="card-heading">
-                <span>Robot expression console</span>
-                <span class="pill">LOCAL PREVIEW</span>
+      <div class="sidebar-robot">
+        <div class="row">
+          <div class="mini-face"><i></i><i></i></div>
+          <div>
+            <div class="name" data-bind="robot-name">EMO-01</div>
+            <div class="sub" data-bind="robot-short">Waiting for robot…</div>
+          </div>
+        </div>
+      </div>
+      <button class="btn logout" id="logout-btn"><span class="i" data-icon="logout"></span><span class="label">Log out</span></button>
+    </aside>
+
+    <!-- ================= Main ================= -->
+    <main>
+      <header class="topbar">
+        <div>
+          <div class="eyebrow">EMO Robot OS · Control Center</div>
+          <h1 class="page-title" id="page-title">Overview</h1>
+          <p class="page-sub" id="page-sub">Live status of your robot.</p>
+        </div>
+        <div class="top-right">
+          <span class="pill" id="pill-cloud"><span class="dot"></span><span>Cloud: connecting</span></span>
+          <span class="pill" id="pill-robot"><span class="dot"></span><span>Robot: offline</span></span>
+          <span class="user-chip">
+            <span class="avatar" id="user-avatar">U</span>
+            <span><div class="who" id="user-name">User</div><div class="role" id="user-role">CUSTOMER</div></span>
+          </span>
+        </div>
+      </header>
+
+      <!-- ===== Overview ===== -->
+      <section class="view" data-panel="overview">
+        <div class="card">
+          <div class="robot-hero">
+            <div class="face-mini" id="hero-face"><i></i><i></i></div>
+            <div>
+              <h3 data-bind="robot-name">EMO-01</h3>
+              <div class="meta">
+                <span><span class="dot" id="hero-dot"></span></span>
+                <span><b data-bind="robot-state">Offline</b></span>
+                <span>Since <b data-bind="robot-since">—</b></span>
+                <span>Camera <b data-bind="robot-camera">—</b></span>
+                <span>AI brain <b data-bind="robot-brain">—</b></span>
+                <span>Device <b data-bind="robot-os">—</b></span>
               </div>
-
-              <div class="robot-screen">
-                <div class="robot-grid"></div>
-                <div class="robot-eyes">
-                  <div id="eye-left" class="robot-eye"></div>
-                  <div id="eye-right" class="robot-eye"></div>
-                </div>
-                <p id="expression-status-text" class="expression-label">STATE: NEUTRAL</p>
-                <div class="screen-caption">EMO VISUAL INTERFACE</div>
-              </div>
-
-              <div class="button-grid">
-                <button id="expression-happy" class="control-btn" onclick="setExpression('happy')">😊 HAPPY</button>
-                <button id="expression-curious" class="control-btn" onclick="setExpression('curious')">🤔 CURIOUS</button>
-                <button id="expression-processing" class="control-btn" onclick="setExpression('processing')">⚡ PROCESSING</button>
-              </div>
-
-              <p class="muted small-text mt-4">
-                Expression changes update this preview. The physical robot responds only if its hardware integration handles the matching WebSocket command.
-              </p>
             </div>
-
-            <!-- Translator -->
-            <div class="card">
-              <div class="card-heading">Neural translator module</div>
-
-              <div class="space-y-4">
-                <label for="translate-input" class="muted text-xs font-bold">Text to translate</label>
-                <input
-                  id="translate-input"
-                  class="field"
-                  type="text"
-                  placeholder="Type text in English, Nepali, or Korean..."
-                  autocomplete="off"
-                >
-
-                <div class="translator-row">
-                  <select id="target-lang" class="field" aria-label="Target language">
-                    <option value="english">Translate to English</option>
-                    <option value="nepali">Translate to Nepali (नेपाली)</option>
-                    <option value="korean">Translate to Korean (한국어)</option>
-                  </select>
-                  <button onclick="sendTranslation()" class="primary-btn">Translate ↗</button>
-                </div>
-
-                <div class="output-box">
-                  <div class="output-label">TRANSLATION OUTPUT</div>
-                  <p id="translation-output">Awaiting input stream...</p>
-                </div>
-
-                <p class="muted text-xs">
-                  Translation requires a backend WebSocket handler for the <code>translate</code> action.
-                </p>
-              </div>
+            <div class="actions">
+              <button class="btn btn-sm" data-goto="camera"><span class="i" data-icon="camera"></span>Open camera</button>
+              <button class="btn btn-sm btn-primary" data-goto="control"><span class="i" data-icon="chat"></span>Talk to robot</button>
             </div>
           </div>
+        </div>
 
-          <!-- Logs -->
+        <div class="grid cols-4 mt" id="tiles"></div>
+
+        <div class="grid cols-main mt">
           <div class="card">
-            <div class="card-heading">System telemetry logs</div>
-
-            <div class="metric-grid">
-              <div class="metric-card">
-                <div class="metric-label">Connection</div>
-                <div id="connection-metric" class="metric-value">Waiting</div>
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Live camera</h2>
+                <p class="card-sub" data-bind="cam-caption">Robot camera</p>
               </div>
-              <div class="metric-card">
-                <div class="metric-label">Interface</div>
-                <div class="metric-value">Online</div>
+              <div class="seg" data-cam-source>
+                <button data-source="robot" class="active"><span class="i" data-icon="bot"></span>Robot</button>
+                <button data-source="device"><span class="i" data-icon="monitor"></span>This device</button>
               </div>
             </div>
+            <div class="cam" data-cam></div>
+          </div>
 
-            <div id="logs-container">
-              <div class="log-line">[SYSTEM] Initializing EMO control portal...</div>
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Expression</h2>
+                <p class="card-sub">What the robot's face shows</p>
+              </div>
             </div>
+            <div class="face-screen" data-face></div>
+            <div class="expr-grid" data-expr-grid></div>
+            <div class="delivery" data-bind-html="delivery"><span class="dot"></span><span>Robot offline: preview only</span></div>
+          </div>
+        </div>
 
-            <button class="secondary-btn w-full mt-4" onclick="clearLogs()">Clear logs</button>
+        <div class="grid cols-main mt">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title" id="chart-title">Telemetry history</h2>
+                <p class="card-sub">Last 5 minutes · one reading every 2 seconds</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                <div class="seg" id="chart-metric"></div>
+                <button class="btn btn-sm" id="chart-table-btn" aria-pressed="false">Table</button>
+              </div>
+            </div>
+            <div class="chart-wrap" id="chart-wrap">
+              <svg class="chart" id="chart" role="img" aria-label="Telemetry history chart"></svg>
+              <div class="chart-empty" id="chart-empty">Waiting for telemetry from the robot…</div>
+              <div class="tooltip hidden" id="chart-tip"></div>
+            </div>
+            <div class="hidden" id="chart-table"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Activity</h2>
+                <p class="card-sub">Events from the robot and the cloud</p>
+              </div>
+              <button class="btn btn-sm" id="log-clear">Clear</button>
+            </div>
+            <div class="log" id="log"></div>
           </div>
         </div>
       </section>
 
-      <!-- Computer vision -->
-      <section id="view-vision" class="view-panel hidden">
+      <!-- ===== Camera ===== -->
+      <section class="view hidden" data-panel="camera">
         <div class="card">
-          <div class="card-heading">Computer vision pipeline</div>
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Camera viewer</h2>
+              <p class="card-sub">Watch through the robot's camera, or use this computer's own webcam.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <div class="seg" data-cam-source>
+                <button data-source="robot" class="active"><span class="i" data-icon="bot"></span>Robot camera</button>
+                <button data-source="device"><span class="i" data-icon="monitor"></span>This device</button>
+              </div>
+              <select class="field hidden" id="device-select" aria-label="Choose camera"></select>
+              <button class="btn btn-sm" id="snap-btn"><span class="i" data-icon="download"></span>Snapshot</button>
+              <button class="btn btn-sm" id="full-btn"><span class="i" data-icon="maximize"></span>Fullscreen</button>
+            </div>
+          </div>
+          <div class="cam tall" data-cam id="cam-main"></div>
+          <div class="cam-stats">
+            <div class="mini-stat"><div class="k">Source</div><div class="v" data-bind="cam-source">Robot camera</div></div>
+            <div class="mini-stat"><div class="k">Resolution</div><div class="v num" data-bind="cam-res">—</div></div>
+            <div class="mini-stat"><div class="k">Frame rate</div><div class="v num" data-bind="cam-fps">—</div></div>
+            <div class="mini-stat"><div class="k">Frames received</div><div class="v num" data-bind="cam-frames">0</div></div>
+          </div>
+        </div>
+      </section>
 
-          <h2 class="section-title">Vision monitor</h2>
-          <p class="muted small-text mb-6">Camera and inference status.</p>
-
-          <div class="robot-screen" style="min-height:360px">
-            <div class="robot-grid"></div>
-            <div class="relative z-10 text-center px-5">
-              <div class="text-4xl mb-4 text-cyan-300">◎</div>
-              <div class="text-sm font-bold text-white mb-2">No camera signal detected</div>
-              <p class="text-xs text-slate-300 max-w-md leading-relaxed">
-                Connect a camera stream and inference endpoint to display live frames or detection results here.
-              </p>
+      <!-- ===== Talk & control ===== -->
+      <section class="view hidden" data-panel="control">
+        <div class="grid cols-main">
+          <div class="card chat-card">
+            <div class="chat-head">
+              <div class="bot-ava"><i></i><i></i></div>
+              <div>
+                <div style="font-weight:800" data-bind="robot-name">EMO-01</div>
+                <div class="small muted" data-bind="chat-status">Offline</div>
+              </div>
+            </div>
+            <div class="chat-body" id="chat-body">
+              <div class="chat-empty" id="chat-empty">
+                <b style="color:var(--ink)">Say hello to your robot</b>
+                <p class="small">Messages go to the robot and it answers with its on-board AI. Everyone on the dashboard sees the conversation.</p>
+              </div>
+            </div>
+            <div class="chat-foot">
+              <div class="chips" id="chat-chips"></div>
+              <form class="composer" id="chat-form" autocomplete="off">
+                <input class="field" id="chat-input" maxlength="500" placeholder="Message the robot…" aria-label="Message the robot">
+                <button class="btn btn-primary" type="submit"><span class="i" data-icon="send"></span>Send</button>
+              </form>
             </div>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-5">
-            <div class="metric-card">
-              <div class="metric-label">Camera feed</div>
-              <div class="metric-value">Not connected</div>
+          <div class="stack">
+            <div class="card">
+              <div class="card-head"><h2 class="card-title">Robot view</h2></div>
+              <div class="cam" data-cam></div>
             </div>
-            <div class="metric-card">
-              <div class="metric-label">Inference engine</div>
-              <div class="metric-value">Integration pending</div>
+            <div class="card">
+              <div class="card-head">
+                <div><h2 class="card-title">Expression</h2><p class="card-sub">Sent to the robot's face</p></div>
+              </div>
+              <div class="expr-grid" data-expr-grid style="margin-top:0"></div>
             </div>
-            <div class="metric-card">
-              <div class="metric-label">Detection stream</div>
-              <div class="metric-value">Awaiting data</div>
+            <div class="card">
+              <div class="card-head">
+                <div><h2 class="card-title">Movement</h2><p class="card-sub">Arrow keys work here too</p></div>
+              </div>
+              <div class="dpad" id="dpad">
+                <span class="ghost"></span><button data-move="forward" aria-label="Forward">▲</button><span class="ghost"></span>
+                <button data-move="left" aria-label="Left">◀</button><button data-move="stop" class="stop" aria-label="Stop">STOP</button><button data-move="right" aria-label="Right">▶</button>
+                <span class="ghost"></span><button data-move="backward" aria-label="Backward">▼</button><span class="ghost"></span>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h2 class="card-title">Robot status</h2></div>
+              <dl class="facts" id="facts"></dl>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- Settings and team -->
-      <section id="view-settings" class="view-panel hidden space-y-6">
-        <div class="card">
-          <div class="card-heading">Node configuration</div>
-          <h2 class="section-title">Account & permissions</h2>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-5">
-            <div class="metric-card">
-              <div class="metric-label">Active operator</div>
-              <div id="settings-username" class="metric-value">User</div>
+      <!-- ===== Translator ===== -->
+      <section class="view hidden" data-panel="translator">
+        <div class="grid cols-main">
+          <div class="card">
+            <div class="card-head">
+              <div><h2 class="card-title">Neural translator</h2><p class="card-sub">English · Nepali · Korean, served by the AI service</p></div>
             </div>
-            <div class="metric-card">
-              <div class="metric-label">Privilege tier</div>
-              <div id="settings-role" class="metric-value" style="color:#16a7ca">CUSTOMER</div>
+            <textarea class="field" id="tr-input" placeholder="Type text in English, Nepali, or Korean…" aria-label="Text to translate"></textarea>
+            <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 0 16px">
+              <div class="seg" id="tr-lang">
+                <button data-lang="english" class="active">English</button>
+                <button data-lang="nepali">नेपाली</button>
+                <button data-lang="korean">한국어</button>
+              </div>
+              <button class="btn btn-primary" id="tr-btn"><span class="i" data-icon="globe"></span>Translate</button>
             </div>
+            <div class="result" id="tr-out"><span class="muted">The translation appears here.</span></div>
           </div>
-        </div>
-
-        <div class="card">
-          <div class="card-heading">EMO Robot OS / Project team</div>
-          <p class="muted small-text mb-5">
-            Six project roles. Replace these generic labels with your actual team members before presenting.
-          </p>
-
-          <div class="team-grid">
-            <div class="team-card">
-              <span class="team-number">01</span>
-              <div class="team-role">Backend & API Lead</div>
-              <p class="team-description">FastAPI, server routing, and endpoints.</p>
-            </div>
-            <div class="team-card">
-              <span class="team-number">02</span>
-              <div class="team-role">Hardware & IoT Lead</div>
-              <p class="team-description">Embedded hardware and telemetry integration.</p>
-            </div>
-            <div class="team-card">
-              <span class="team-number">03</span>
-              <div class="team-role">Frontend & UI Lead</div>
-              <p class="team-description">HTML, CSS, JavaScript, and portal interface.</p>
-            </div>
-            <div class="team-card">
-              <span class="team-number">04</span>
-              <div class="team-role">Database & Security Lead</div>
-              <p class="team-description">SQLite persistence, JWT tokens, and user roles.</p>
-            </div>
-            <div class="team-card">
-              <span class="team-number">05</span>
-              <div class="team-role">DevOps & Network Lead</div>
-              <p class="team-description">Docker setup and local network deployment.</p>
-            </div>
-            <div class="team-card">
-              <span class="team-number">06</span>
-              <div class="team-role">Project & Demo Lead</div>
-              <p class="team-description">Documentation, presentation, and demonstration.</p>
-            </div>
+          <div class="card">
+            <div class="card-head"><h2 class="card-title">Recent</h2></div>
+            <div class="history" id="tr-history"><p class="muted small">No translations yet.</p></div>
           </div>
         </div>
       </section>
 
-      <!-- Admin -->
-      <section id="view-admin" class="view-panel hidden">
-        <div class="card">
-          <div class="card-heading">Administration console</div>
-          <h2 class="section-title">Registered user accounts</h2>
-          <p class="muted small-text mb-6">
-            This section is intended for accounts whose stored role is admin.
-          </p>
-
-          <div id="admin-user-list" class="space-y-3">
-            <p class="muted text-sm">Loading user list...</p>
+      <!-- ===== Team ===== -->
+      <section class="view hidden" data-panel="team">
+        <div class="grid cols-main">
+          <div class="card">
+            <div class="card-head"><div><h2 class="card-title">Project team</h2><p class="card-sub">The people behind EMO</p></div></div>
+            <div class="team" id="team"></div>
           </div>
+          <div class="card">
+            <div class="card-head"><h2 class="card-title">Your account</h2></div>
+            <dl class="facts">
+              <dt>Username</dt><dd id="acct-user">—</dd>
+              <dt>Role</dt><dd id="acct-role">—</dd>
+              <dt>Session</dt><dd>Signed in with a 24-hour token</dd>
+            </dl>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== Admin ===== -->
+      <section class="view hidden" data-panel="admin">
+        <div class="grid cols-4" id="admin-tiles"></div>
+        <div class="card mt">
+          <div class="card-head">
+            <div><h2 class="card-title">Registered accounts</h2><p class="card-sub">New sign-ups are customers. Promote trusted people here; changes apply immediately.</p></div>
+            <button class="btn btn-sm" id="admin-refresh">Refresh</button>
+          </div>
+          <p class="hidden" id="admin-msg" role="status"></p>
+          <div id="admin-users"><p class="muted small">Loading…</p></div>
         </div>
       </section>
 
       <footer>
-        <span>EMO OS · Robot Control Platform</span>
-        <span>API-backed features depend on server availability</span>
+        <span>EMO OS · Robot Control Center</span>
+        <span>Gateway → auth · ai · robot services</span>
       </footer>
     </main>
   </div>
 
   <script>
-    let socket = null;
-    let reconnectTimer = null;
-    let reconnectAttempts = 0;
-    let isLoggingOut = false;
+  (() => {
+    "use strict";
 
-    window.addEventListener("DOMContentLoaded", async () => {
-      const token = localStorage.getItem("emo_token");
-      const username = localStorage.getItem("emo_username") || "User";
-      const role = (localStorage.getItem("emo_role") || "customer").toLowerCase();
+    // ---------- Constants ----------
+    const ICONS = {
+      grid: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>',
+      camera: '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
+      chat: '<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>',
+      globe: '<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+      users: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+      shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+      logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',
+      download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+      maximize: '<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>',
+      send: '<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>',
+      monitor: '<rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>',
+      bot: '<rect x="3" y="8" width="18" height="12" rx="3"/><path d="M12 8V4"/><circle cx="12" cy="3" r="1"/><line x1="9" y1="13" x2="9" y2="15"/><line x1="15" y1="13" x2="15" y2="15"/>',
+      battery: '<rect x="1" y="6" width="18" height="12" rx="2" ry="2"/><line x1="23" y1="13" x2="23" y2="11"/>',
+      cpu: '<rect x="4" y="4" width="16" height="16" rx="2" ry="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/>',
+      temp: '<path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/>',
+      memory: '<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
+      user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+    };
 
-      // Keep the same authentication check as the original portal.
-      if (!token) {
-        window.location.href = "/static/index.html";
-        return;
-      }
+    const VIEWS = {
+      overview: ["Overview", "Live status of your robot."],
+      camera: ["Camera", "See through the robot, or use this device's camera."],
+      control: ["Talk & Control", "Chat with the robot and send it commands."],
+      translator: ["Translator", "Translate between English, Nepali and Korean."],
+      team: ["Team", "The people building EMO."],
+      admin: ["Admin", "Accounts registered on the platform."],
+    };
 
-      setText("current-user-badge", `${username} · ${role.toUpperCase()}`);
-      setText("settings-username", username);
-      setText("settings-role", role.toUpperCase());
+    const EXPRESSIONS = [
+      ["neutral", "🙂", "Neutral"], ["happy", "😊", "Happy"], ["curious", "🤔", "Curious"],
+      ["surprised", "😮", "Surprised"], ["sleepy", "😴", "Sleepy"], ["processing", "⚡", "Thinking"],
+    ];
+    const EYE_COLORS = { neutral: "#53d9ed", happy: "#34d399", curious: "#fbbf24", surprised: "#60a5fa", sleepy: "#a78bfa", processing: "#818cf8" };
 
-      if (role === "admin") {
-        const adminNav = document.getElementById("nav-admin");
-        if (adminNav) adminNav.classList.remove("hidden");
-        fetchAdminUsers();
-      }
+    const tempOf = s => s.gpu_temp ?? s.cpu_temp;
+    const METRICS = {
+      battery: { label: "Battery", icon: "battery", unit: "%", domain: [0, 100], get: s => s.battery,
+        tone: v => v < 20 ? ["critical", "Low"] : v < 40 ? ["warning", "Getting low"] : ["good", "Healthy"] },
+      cpu_load: { label: "CPU load", icon: "cpu", unit: "%", domain: [0, 100], get: s => s.cpu_load,
+        tone: v => v > 90 ? ["critical", "Overloaded"] : v > 75 ? ["warning", "Busy"] : ["good", "Normal"] },
+      temp: { label: "Temperature", icon: "temp", unit: "°C", domain: null, get: tempOf,
+        tone: v => v > 85 ? ["critical", "Too hot"] : v > 75 ? ["warning", "Warm"] : ["good", "Normal"] },
+      memory: { label: "Memory", icon: "memory", unit: "%", domain: [0, 100], get: s => s.memory,
+        tone: v => v > 90 ? ["critical", "Full"] : v > 80 ? ["warning", "High"] : ["good", "Normal"] },
+    };
+    const TONE_ICON = { good: "✓", warning: "!", critical: "×" };
 
-      appendLog("EMO portal initialized for " + username + ".");
-      switchTab("dashboard");
-      initWebSocket();
-    });
+    const TEAM = [
+      ["Humagai Sushant", "Backend & API", "FastAPI services and server routing."],
+      ["Rai Ninam", "Hardware & IoT", "Embedded systems and device integration."],
+      ["Sainju Neha", "Frontend & UI", "Dashboard and portal interface."],
+      ["Adhikari Sanchita", "Database & Security", "Data management and authentication."],
+      ["Tamang Bishal", "DevOps & Network", "Containerization and network setup."],
+      ["Tamang Suzit", "Project & Presentation", "Coordination, documentation, and demonstration."],
+    ];
 
-    function setText(id, value) {
-      const element = document.getElementById(id);
-      if (element) element.textContent = value;
+    // ---------- State ----------
+    const token = localStorage.getItem("emo_token");
+    const username = localStorage.getItem("emo_username") || "User";
+    let role = (localStorage.getItem("emo_role") || "customer").toLowerCase();
+    if (!token) { location.href = "/static/index.html"; return; }
+
+    const state = {
+      view: "overview",
+      ws: null, wsOpen: false, retry: 0, retryTimer: null, leaving: false,
+      robot: { online: false, info: {}, since: null, viewers: 0 },
+      telemetry: null, history: [],
+      expression: "neutral",
+      chartMetric: "cpu_load", chartTable: false,
+      cam: { source: "robot", lastFrameAt: 0, frames: 0, stamps: [], w: 0, h: 0, stream: null, deviceError: "" },
+      pending: new Set(), unread: 0,
+      trLang: "english", trHistory: [],
+    };
+
+    // ---------- Helpers ----------
+    const $ = (sel, root = document) => root.querySelector(sel);
+    const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+    const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+    const icon = name => { const s = el("span", "i"); s.innerHTML = svgIcon(name); return s; };
+    const svgIcon = name => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ""}</svg>`;
+    const bind = (key, value) => $$(`[data-bind="${key}"]`).forEach(n => { n.textContent = value; });
+    const fmtTime = ts => new Date(ts * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    const fmtClock = ts => new Date(ts * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    const fmtDuration = s => {
+      s = Math.max(0, Math.floor(s));
+      const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+      return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : m ? `${m}m ${s % 60}s` : `${s}s`;
+    };
+    const fmtValue = (m, v) => v == null ? "—" : `${Math.round(v)}`;
+    const camLabel = src => ({ camera: "Live", "test pattern": "Test pattern", none: "None" })[src] || "—";
+    const send = obj => {
+      if (state.ws && state.wsOpen) { state.ws.send(JSON.stringify(obj)); return true; }
+      return false;
+    };
+
+    // ---------- Navigation ----------
+    function showView(view) {
+      if (!VIEWS[view] || (view === "admin" && role !== "admin")) view = "overview";
+      state.view = view;
+      $$("[data-panel]").forEach(p => p.classList.toggle("hidden", p.dataset.panel !== view));
+      $$(".nav button[data-view]").forEach(b => b.classList.toggle("active", b.dataset.view === view));
+      $("#page-title").textContent = VIEWS[view][0];
+      $("#page-sub").textContent = VIEWS[view][1];
+      if (view === "control") { state.unread = 0; renderUnread(); scrollChat(); }
+      if (view === "overview") drawChart();
+      if (view === "admin") loadUsers();
+      try { localStorage.setItem("emo_view", view); } catch (_) {}
     }
 
-    async function fetchAdminUsers() {
-      const container = document.getElementById("admin-user-list");
-      const token = localStorage.getItem("emo_token");
-      if (!container) return;
-
-      try {
-        const response = await fetch("/api/users", {
-          headers: token ? { "Authorization": `Bearer ${token}` } : {}
-        });
-
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}`);
-        }
-
-        const users = await response.json();
-        container.replaceChildren();
-
-        if (!Array.isArray(users) || users.length === 0) {
-          container.textContent = "No users returned by the API.";
-          container.className = "muted text-sm";
-          return;
-        }
-
-        users.forEach(user => {
-          const row = document.createElement("div");
-          row.className = "flex flex-wrap justify-between items-center gap-3 p-4 rounded-xl";
-          row.style.cssText = "background:#f8faff;border:1px solid #e6edf7";
-
-          const name = document.createElement("span");
-          name.className = "text-sm font-bold";
-          name.textContent = "👤 " + (user.username || "Unknown user");
-
-          const roleBadge = document.createElement("span");
-          roleBadge.className = "pill";
-          roleBadge.textContent = String(user.role || "customer").toUpperCase();
-
-          row.append(name, roleBadge);
-          container.appendChild(row);
-        });
-      } catch (error) {
-        container.textContent =
-          "Could not load users. Check that /api/users is available and your account has permission.";
-        appendLog("Admin user query failed: " + error.message);
-      }
+    // ---------- Header / robot status ----------
+    function setPill(id, tone, text) {
+      const p = $(id);
+      p.className = `pill tone-${tone}`;
+      p.lastElementChild.textContent = text;
     }
 
-    function handleLogout() {
-      isLoggingOut = true;
+    function renderRobot() {
+      const r = state.robot, t = state.telemetry || {};
+      const online = r.online;
+      setPill("#pill-robot", online ? "good" : "critical", online ? "Robot: online" : "Robot: offline");
+      bind("robot-name", r.info.name || "EMO-01");
+      bind("robot-state", online ? "Online" : "Offline");
+      $("#hero-dot").className = `dot ${online ? "good" : "critical"}`;
+      bind("robot-since", online && r.since ? fmtClock(r.since) : "—");
+      bind("robot-camera", online ? camLabel(t.camera || r.info.camera) : "—");
+      const brain = t.brain || r.info.brain;
+      bind("robot-brain", online ? (brain === "online" ? "Online" : "Offline") : "—");
+      bind("robot-os", r.info.os || "—");
+      bind("robot-short", online ? `Online · ${t.battery != null ? t.battery + "% battery" : "connected"}` : "Waiting for robot…");
+      bind("chat-status", online ? (brain === "online" ? `Online · AI brain ${r.info.brain_model || ""}` : "Online · status replies only (AI brain offline)") : "Offline");
 
-      if (reconnectTimer) {
-        clearTimeout(reconnectTimer);
-        reconnectTimer = null;
+      const facts = $("#facts");
+      facts.replaceChildren();
+      const rows = [
+        ["Status", online ? "Online" : "Offline"],
+        ["Connected", online && r.since ? `${fmtClock(r.since)} (${fmtDuration(Date.now() / 1000 - r.since)})` : "—"],
+        ["Device", r.info.os || "—"],
+        ["Camera", online ? camLabel(t.camera || r.info.camera) : "—"],
+        ["AI brain", brain ? `${brain === "online" ? "Online" : "Offline"} · ${r.info.brain_model || "—"}` : "—"],
+        ["GPU", t.gpu_name || "—"],
+        ["Battery", t.battery != null ? `${t.battery}%${t.charging ? " · charging" : ""}` : "—"],
+        ["Device uptime", t.uptime_s != null ? fmtDuration(t.uptime_s) : "—"],
+      ];
+      rows.forEach(([k, v]) => { facts.append(el("dt", null, k), el("dd", null, v)); });
+
+      const d = $("[data-bind-html=delivery]");
+      if (d) {
+        d.replaceChildren(el("span", `dot ${online ? "good" : "warning"}`),
+          el("span", null, online ? "Connected: changes go to the robot" : "Robot offline: preview only"));
       }
-
-      if (socket) {
-        socket.onclose = null;
-        socket.close();
-      }
-
-      // Remove only the EMO authentication keys.
-      localStorage.removeItem("emo_token");
-      localStorage.removeItem("emo_username");
-      localStorage.removeItem("emo_role");
-
-      window.location.href = "/static/index.html";
+      renderCam();
     }
 
-    function initWebSocket() {
-      if (isLoggingOut) return;
+    // ---------- Stat tiles ----------
+    function buildTiles() {
+      const wrap = $("#tiles");
+      Object.entries(METRICS).forEach(([key, m]) => {
+        const card = el("div", "card tile");
+        card.dataset.metric = key;
+        const top = el("div", "tile-top");
+        const label = el("div", "tile-label");
+        const ic = el("span", "tile-icon"); ic.append(icon(m.icon));
+        label.append(ic, el("span", "tile-name", m.label));
+        top.append(label, el("span", "status-chip none", "No data"));
+        const value = el("div", "tile-value num");
+        value.append(document.createTextNode("—"));
+        const foot = el("div", "tile-foot");
+        foot.append(el("div", "tile-note", "Waiting for the robot"));
+        const spark = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        spark.setAttribute("class", "spark"); spark.setAttribute("viewBox", "0 0 120 36"); spark.setAttribute("aria-hidden", "true");
+        foot.append(spark);
+        card.append(top, value, foot);
+        wrap.append(card);
+      });
+    }
 
-      const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-      setConnectionState("CONNECTING");
-
-      try {
-        socket = new WebSocket(`${protocol}//${window.location.host}/ws`);
-      } catch (error) {
-        setConnectionState("DISCONNECTED");
-        appendLog("Could not start WebSocket: " + error.message);
-        scheduleReconnect();
-        return;
-      }
-
-      socket.onopen = () => {
-        reconnectAttempts = 0;
-        setConnectionState("CONNECTED");
-        appendLog("WebSocket connection established.");
-      };
-
-      socket.onclose = () => {
-        setConnectionState("DISCONNECTED");
-
-        if (!isLoggingOut) {
-          appendLog("WebSocket disconnected. Retrying shortly...");
-          scheduleReconnect();
-        }
-      };
-
-      socket.onerror = () => {
-        appendLog("WebSocket connection error.");
-      };
-
-      socket.onmessage = event => {
-        let data;
-
-        try {
-          data = JSON.parse(event.data);
-        } catch {
-          appendLog("Received a message that was not valid JSON.");
-          return;
-        }
-
-        if (data.type === "translation") {
-          setText("translation-output", data.result ?? "No translation result returned.");
-          appendLog(`Translation result received [${data.lang || "unknown"}].`);
-        } else if (data.log) {
-          appendLog(data.log);
-        } else if (
-          data.battery !== undefined ||
-          data.temperature !== undefined ||
-          data.status
-        ) {
-          const details = [];
-
-          if (data.battery !== undefined) details.push(`Battery: ${data.battery}%`);
-          if (data.temperature !== undefined) details.push(`Temperature: ${data.temperature}`);
-          if (data.status) details.push(`Status: ${data.status}`);
-
-          appendLog(details.join(" · "));
+    function renderTiles() {
+      const t = state.telemetry;
+      $$("#tiles [data-metric]").forEach(card => {
+        const key = card.dataset.metric, m = METRICS[key];
+        const v = t ? m.get(t) : null;
+        const chip = $(".status-chip", card), value = $(".tile-value", card), note = $(".tile-note", card);
+        value.replaceChildren(document.createTextNode(fmtValue(m, v)));
+        if (v != null) value.append(el("small", null, m.unit));
+        if (key === "temp" && t) $(".tile-name", card).textContent = t.gpu_temp != null ? "GPU temperature" : t.cpu_temp != null ? "CPU temperature" : "Temperature";
+        if (v == null) {
+          chip.className = "status-chip none"; chip.textContent = t ? "Not reported" : "No data";
+          note.textContent = t ? "This robot doesn't report it" : "Waiting for the robot";
         } else {
-          appendLog("Telemetry message received.");
+          const [tone, label] = m.tone(v);
+          chip.className = `status-chip ${tone}`; chip.textContent = `${TONE_ICON[tone]} ${label}`;
+          note.textContent = key === "battery" ? (t.charging ? "Charging" : "On battery")
+            : key === "temp" ? (t.gpu_name ? t.gpu_name.replace("NVIDIA GeForce ", "") : "Sensor")
+            : key === "cpu_load" ? `GPU load ${t.gpu_load != null ? Math.round(t.gpu_load) + "%" : "—"}`
+            : "System RAM in use";
         }
-      };
+        drawSpark($(".spark", card), state.history.slice(-30).map(m.get).filter(x => x != null), m.domain);
+      });
     }
 
-    function scheduleReconnect() {
-      if (isLoggingOut || reconnectTimer) return;
+    // ---------- Charts (SVG, single series, one axis) ----------
+    const NS = "http://www.w3.org/2000/svg";
+    const svgEl = (tag, attrs) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); return n; };
 
-      reconnectAttempts += 1;
-      const delay = Math.min(15000, 1000 * Math.pow(2, Math.min(reconnectAttempts, 4)));
-
-      reconnectTimer = setTimeout(() => {
-        reconnectTimer = null;
-        initWebSocket();
-      }, delay);
+    function autoDomain(values) {
+      const lo = Math.min(...values), hi = Math.max(...values);
+      return [Math.floor((lo - 4) / 5) * 5, Math.ceil((hi + 4) / 5) * 5];
+    }
+    function niceTicks(lo, hi, count) {
+      const raw = (hi - lo) / count, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+      const step = [1, 2, 2.5, 5, 10].map(f => f * mag).find(s => s >= raw) || raw;
+      const ticks = [];
+      for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) ticks.push(+v.toFixed(6));
+      return ticks;
     }
 
-    function setConnectionState(state) {
-      const status = document.getElementById("connection-status");
-      const metric = document.getElementById("connection-metric");
-
-      if (status) {
-        status.replaceChildren();
-
-        const dot = document.createElement("span");
-        dot.id = "connection-dot";
-        dot.className = "status-dot";
-
-        if (state === "CONNECTED") dot.classList.add("connected");
-        if (state === "DISCONNECTED") dot.classList.add("disconnected");
-
-        status.appendChild(dot);
-        status.appendChild(document.createTextNode(state));
-      }
-
-      if (metric) {
-        metric.textContent = state.charAt(0) + state.slice(1).toLowerCase();
-      }
+    function drawSpark(svg, values, domain) {
+      svg.replaceChildren();
+      if (values.length < 2) return;
+      const [lo, hi] = domain || autoDomain(values);
+      const W = 120, H = 36, p = 4;
+      const x = i => p + i * (W - 2 * p) / (values.length - 1);
+      const y = v => p + (1 - (v - lo) / ((hi - lo) || 1)) * (H - 2 * p);
+      const d = values.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
+      svg.append(svgEl("path", { d, fill: "none", stroke: "var(--spark)", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+      const last = values.length - 1;
+      svg.append(svgEl("circle", { cx: x(last), cy: y(values[last]), r: 4, fill: "var(--series)", stroke: "var(--surface)", "stroke-width": 2 }));
     }
 
-    function sendTranslation() {
-      const input = document.getElementById("translate-input");
-      const text = input ? input.value.trim() : "";
-      const lang = document.getElementById("target-lang").value;
-
-      if (!text) {
-        setText("translation-output", "Please enter text to translate.");
-        return;
-      }
-
-      if (!socket || socket.readyState !== WebSocket.OPEN) {
-        setText(
-          "translation-output",
-          "Not connected to the translation service. Check the WebSocket connection."
-        );
-        appendLog("Translation request not sent: WebSocket is offline.");
-        return;
-      }
-
-      socket.send(JSON.stringify({
-        action: "translate",
-        text: text,
-        lang: lang
-      }));
-
-      setText("translation-output", "Request sent. Waiting for the backend...");
-      appendLog(`Translation request sent to ${lang}.`);
+    function buildChartControls() {
+      const seg = $("#chart-metric");
+      Object.entries(METRICS).forEach(([key, m]) => {
+        const b = el("button", key === state.chartMetric ? "active" : "", m.label);
+        b.addEventListener("click", () => {
+          state.chartMetric = key;
+          $$("button", seg).forEach(x => x.classList.toggle("active", x === b));
+          drawChart();
+        });
+        seg.append(b);
+      });
+      $("#chart-table-btn").addEventListener("click", () => {
+        state.chartTable = !state.chartTable;
+        $("#chart-table-btn").setAttribute("aria-pressed", String(state.chartTable));
+        $("#chart-table-btn").textContent = state.chartTable ? "Chart" : "Table";
+        $("#chart-wrap").classList.toggle("hidden", state.chartTable);
+        $("#chart-table").classList.toggle("hidden", !state.chartTable);
+        drawChart();
+      });
     }
 
-    function setExpression(expressionName) {
-      const leftEye = document.getElementById("eye-left");
-      const rightEye = document.getElementById("eye-right");
-      const statusText = document.getElementById("expression-status-text");
+    function drawChart() {
+      if (state.view !== "overview") return;
+      const m = METRICS[state.chartMetric];
+      const pts = state.history.map(s => ({ t: s.ts, v: m.get(s) })).filter(p => p.v != null);
+      $("#chart-title").textContent = `${state.chartMetric === "temp" && state.telemetry?.gpu_temp != null ? "GPU temperature" : m.label} history`;
 
-      ["happy", "curious", "processing"].forEach(name => {
-        const button = document.getElementById(`expression-${name}`);
-        if (button) button.classList.toggle("active", name === expressionName);
+      if (state.chartTable) { renderChartTable(m, pts); return; }
+
+      const svg = $("#chart"), tip = $("#chart-tip");
+      svg.replaceChildren();
+      $("#chart-empty").classList.toggle("hidden", pts.length >= 2);
+      if (pts.length < 2) return;
+
+      const W = Math.max(280, svg.clientWidth || 600), H = 250;
+      svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+      const pad = { l: 40, r: 14, t: 12, b: 26 };
+      const [lo, hi] = m.domain || autoDomain(pts.map(p => p.v));
+      const t0 = pts[0].t, t1 = pts[pts.length - 1].t;
+      const x = t => pad.l + (t - t0) / ((t1 - t0) || 1) * (W - pad.l - pad.r);
+      const y = v => pad.t + (1 - (v - lo) / ((hi - lo) || 1)) * (H - pad.t - pad.b);
+
+      niceTicks(lo, hi, 4).forEach(tv => {
+        svg.append(svgEl("line", { x1: pad.l, x2: W - pad.r, y1: y(tv), y2: y(tv), stroke: "var(--line)", "stroke-width": 1 }));
+        const label = svgEl("text", { x: pad.l - 8, y: y(tv) + 4, "text-anchor": "end" });
+        label.textContent = `${tv}${m.unit === "%" ? "%" : "°"}`;
+        svg.append(label);
+      });
+      [[t0, "start"], [(t0 + t1) / 2, "middle"], [t1, "end"]].forEach(([tv, anchor]) => {
+        const label = svgEl("text", { x: x(tv), y: H - 6, "text-anchor": anchor });
+        label.textContent = fmtTime(tv);
+        svg.append(label);
       });
 
-      if (statusText) {
-        statusText.textContent = `STATE: ${expressionName.toUpperCase()}`;
-      }
+      const line = pts.map((p, i) => `${i ? "L" : "M"}${x(p.t).toFixed(1)},${y(p.v).toFixed(1)}`).join("");
+      const area = `${line}L${x(t1).toFixed(1)},${y(lo).toFixed(1)}L${x(t0).toFixed(1)},${y(lo).toFixed(1)}Z`;
+      svg.append(svgEl("path", { d: area, fill: "var(--series)", "fill-opacity": .1 }));
+      svg.append(svgEl("path", { d: line, fill: "none", stroke: "var(--series)", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+      const last = pts[pts.length - 1];
+      svg.append(svgEl("circle", { cx: x(last.t), cy: y(last.v), r: 4, fill: "var(--series)", stroke: "var(--surface)", "stroke-width": 2 }));
 
-      const styles = {
-        happy: {
-          width: "44px",
-          height: "20px",
-          radius: "22px 22px 8px 8px",
-          color: "#34d399",
-          glow: "rgba(52,211,153,.8)"
-        },
-        curious: {
-          width: "42px",
-          height: "42px",
-          radius: "50%",
-          color: "#fbbf24",
-          glow: "rgba(251,191,36,.8)"
-        },
-        processing: {
-          width: "34px",
-          height: "34px",
-          radius: "50%",
-          color: "#818cf8",
-          glow: "rgba(129,140,248,.8)"
-        }
+      // Hover: crosshair snaps to the nearest reading.
+      const cross = svgEl("line", { y1: pad.t, y2: H - pad.b, stroke: "#9aa8bf", "stroke-width": 1, visibility: "hidden" });
+      const dot = svgEl("circle", { r: 5, fill: "var(--series)", stroke: "var(--surface)", "stroke-width": 2, visibility: "hidden" });
+      const hit = svgEl("rect", { x: pad.l, y: 0, width: W - pad.l - pad.r, height: H, fill: "transparent", tabindex: 0 });
+      svg.append(cross, dot, hit);
+
+      const show = idx => {
+        const p = pts[idx], px = x(p.t), py = y(p.v);
+        cross.setAttribute("x1", px); cross.setAttribute("x2", px); cross.setAttribute("visibility", "visible");
+        dot.setAttribute("cx", px); dot.setAttribute("cy", py); dot.setAttribute("visibility", "visible");
+        tip.replaceChildren();
+        const tv = el("div", "tv"); tv.append(el("i"), document.createTextNode(`${p.v.toFixed(m.unit === "%" ? 0 : 1)}${m.unit}`));
+        tip.append(tv, el("div", "tk", `${m.label} · ${fmtTime(p.t)}`));
+        const scale = svg.clientWidth / W;
+        tip.style.left = `${Math.min(Math.max(px * scale, 70), svg.clientWidth - 70)}px`;
+        tip.style.top = `${py * scale - 12}px`;
+        tip.classList.remove("hidden");
       };
-
-      const style = styles[expressionName] || {
-        width: "38px",
-        height: "38px",
-        radius: "50%",
-        color: "#53d9ed",
-        glow: "rgba(83,217,237,.8)"
-      };
-
-      [leftEye, rightEye].forEach(eye => {
-        if (!eye) return;
-
-        eye.style.width = style.width;
-        eye.style.height = style.height;
-        eye.style.borderRadius = style.radius;
-        eye.style.background = style.color;
-        eye.style.boxShadow = `0 0 24px ${style.glow}`;
+      const hide = () => { cross.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); tip.classList.add("hidden"); };
+      let focusIdx = pts.length - 1;
+      hit.addEventListener("pointermove", e => {
+        const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) * (W / r.width);
+        let best = 0;
+        pts.forEach((p, i) => { if (Math.abs(x(p.t) - px) < Math.abs(x(pts[best].t) - px)) best = i; });
+        focusIdx = best; show(best);
       });
+      hit.addEventListener("pointerleave", hide);
+      hit.addEventListener("focus", () => show(focusIdx));
+      hit.addEventListener("blur", hide);
+      hit.addEventListener("keydown", e => {
+        if (e.key === "ArrowLeft") { focusIdx = Math.max(0, focusIdx - 1); show(focusIdx); e.preventDefault(); }
+        if (e.key === "ArrowRight") { focusIdx = Math.min(pts.length - 1, focusIdx + 1); show(focusIdx); e.preventDefault(); }
+      });
+    }
 
-      if (expressionName === "curious" && rightEye) {
-        rightEye.style.width = "30px";
-        rightEye.style.height = "30px";
-      }
+    function renderChartTable(m, pts) {
+      const box = $("#chart-table");
+      box.replaceChildren();
+      if (!pts.length) { box.append(el("p", "muted small", "No readings yet.")); return; }
+      const table = el("table", "data-table");
+      const head = el("tr"); head.append(el("th", null, "Time"), el("th", "r", `${m.label} (${m.unit})`));
+      const thead = el("thead"); thead.append(head);
+      const tbody = el("tbody");
+      pts.slice(-12).reverse().forEach(p => {
+        const tr = el("tr"); tr.append(el("td", "num", fmtTime(p.t)), el("td", "r num", p.v.toFixed(m.unit === "%" ? 0 : 1)));
+        tbody.append(tr);
+      });
+      table.append(thead, tbody);
+      box.append(table);
+    }
 
-      if (socket && socket.readyState === WebSocket.OPEN) {
-        socket.send(JSON.stringify({
-          action: "set_expression",
-          expression: expressionName
-        }));
+    // ---------- Camera ----------
+    function buildCams() {
+      $$("[data-cam]").forEach(cam => {
+        const img = el("img"); img.alt = "Live view from the robot's camera";
+        const video = el("video"); video.autoplay = true; video.muted = true; video.playsInline = true;
+        const empty = el("div", "cam-empty");
+        const ring = el("div", "ring"); ring.append(icon("camera"));
+        const title = el("b", "cam-title", "Robot camera offline");
+        const msg = el("p", "cam-msg", "");
+        const action = el("button", "btn btn-sm", "Use this device's camera");
+        action.addEventListener("click", () => setCamSource("device"));
+        empty.append(ring, title, msg, action);
+        const badges = el("div", "cam-badges");
+        const live = el("span", "badge live-only"); live.append(el("span", "rec"), document.createTextNode("LIVE"));
+        const meta = el("span", "badge live-only cam-meta", "");
+        badges.append(live, meta);
+        cam.append(img, video, empty, badges);
+      });
+      $$("[data-cam-source]").forEach(seg => $$("button", seg).forEach(b =>
+        b.addEventListener("click", () => setCamSource(b.dataset.source))));
+      $("#device-select").addEventListener("change", () => startDeviceCam($("#device-select").value));
+      $("#snap-btn").addEventListener("click", snapshot);
+      $("#full-btn").addEventListener("click", () => $("#cam-main").requestFullscreen?.());
+    }
 
-        appendLog(`Expression command sent: ${expressionName}.`);
+    function camState() {
+      const c = state.cam;
+      if (c.source === "device") return c.stream ? "device-live" : "device-off";
+      if (!state.robot.online) return "robot-offline";
+      return Date.now() - c.lastFrameAt < 3000 ? "robot-live" : "robot-waiting";
+    }
+
+    function renderCam() {
+      const c = state.cam, s = camState();
+      const camSrc = state.telemetry?.camera || state.robot.info.camera;
+      const copy = {
+        "robot-offline": ["Robot camera offline", "Start robot_agent.py on the robot to stream its camera here."],
+        "robot-waiting": camSrc === "none"
+          ? ["Robot has no camera", "The robot is online but has no camera attached. Start the agent with a camera, or use this device's camera."]
+          : ["Waiting for video…", "The robot is online. Frames will appear in a moment."],
+        "device-off": ["This device's camera", c.deviceError || "Allow camera access in your browser to see it here."],
+      }[s] || ["", ""];
+      $$("[data-cam]").forEach(cam => {
+        cam.dataset.state = s;
+        $(".cam-title", cam).textContent = copy[0];
+        $(".cam-msg", cam).textContent = copy[1];
+        $(".cam-empty .btn", cam).textContent = s === "device-off" ? "Try again" : "Use this device's camera";
+        $(".cam-meta", cam).textContent = s === "device-live" ? "THIS DEVICE" : `${c.w}×${c.h} · ${camFps()} FPS`;
+      });
+      $$("[data-cam-source]").forEach(seg => $$("button", seg).forEach(b => b.classList.toggle("active", b.dataset.source === c.source)));
+      bind("cam-caption", c.source === "device" ? "This device's camera" : "Robot camera");
+      bind("cam-source", c.source === "device" ? "This device" : "Robot camera");
+      if (c.source === "robot") {
+        bind("cam-res", c.w ? `${c.w}×${c.h}` : "—");
+        bind("cam-fps", s === "robot-live" ? `${camFps()} fps` : "—");
       } else {
-        appendLog(
-          `Expression preview changed to ${expressionName}; robot command not sent because WebSocket is offline.`
-        );
+        const track = c.stream?.getVideoTracks()[0], set = track?.getSettings?.() || {};
+        bind("cam-res", set.width ? `${set.width}×${set.height}` : "—");
+        bind("cam-fps", set.frameRate ? `${Math.round(set.frameRate)} fps` : "—");
+      }
+      bind("cam-frames", c.frames.toLocaleString());
+      $("#device-select").classList.toggle("hidden", c.source !== "device" || $("#device-select").options.length < 2);
+    }
+
+    function camFps() {
+      const now = Date.now();
+      state.cam.stamps = state.cam.stamps.filter(t => now - t < 2000);
+      return Math.round(state.cam.stamps.length / 2);
+    }
+
+    function onFrame(msg) {
+      const c = state.cam;
+      c.lastFrameAt = Date.now(); c.frames++; c.stamps.push(c.lastFrameAt);
+      c.w = msg.w; c.h = msg.h;
+      if (c.source !== "robot" || document.hidden) return;
+      const src = `data:image/jpeg;base64,${msg.jpeg}`;
+      $$("[data-cam]").forEach(cam => { if (cam.offsetParent !== null) $("img", cam).src = src; });
+      if (c.frames % 4 === 1) renderCam();
+    }
+
+    async function setCamSource(source) {
+      state.cam.source = source;
+      if (source === "device") await startDeviceCam();
+      else stopDeviceCam();
+      renderCam();
+    }
+
+    async function startDeviceCam(deviceId) {
+      const c = state.cam;
+      stopDeviceCam();
+      c.deviceError = "";
+      if (!navigator.mediaDevices?.getUserMedia) {
+        c.deviceError = "This browser can only open the camera on https:// or localhost pages.";
+        renderCam(); return;
+      }
+      try {
+        c.stream = await navigator.mediaDevices.getUserMedia({
+          video: deviceId ? { deviceId: { exact: deviceId } } : { width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false,
+        });
+        $$("[data-cam] video").forEach(v => { v.srcObject = c.stream; });
+        const devices = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "videoinput");
+        const sel = $("#device-select"), current = c.stream.getVideoTracks()[0]?.getSettings().deviceId;
+        sel.replaceChildren(...devices.map((d, i) => {
+          const o = el("option", null, d.label || `Camera ${i + 1}`); o.value = d.deviceId; o.selected = d.deviceId === current; return o;
+        }));
+        log("This device's camera is on.", "good");
+      } catch (e) {
+        c.stream = null;
+        c.deviceError = e.name === "NotAllowedError" ? "Camera permission was denied. Allow it in the browser's address bar."
+          : e.name === "NotReadableError" ? "The camera is busy. Another app (for example robot_agent.py on this computer) is using it."
+          : e.name === "NotFoundError" ? "No camera was found on this device."
+          : `Could not open the camera: ${e.message}`;
+        log(c.deviceError, "warn");
+      }
+      renderCam();
+    }
+
+    function stopDeviceCam() {
+      const c = state.cam;
+      if (c.stream) c.stream.getTracks().forEach(t => t.stop());
+      c.stream = null;
+      $$("[data-cam] video").forEach(v => { v.srcObject = null; });
+    }
+
+    function snapshot() {
+      const cam = $("#cam-main"), s = camState();
+      const media = s === "robot-live" ? $("img", cam) : s === "device-live" ? $("video", cam) : null;
+      if (!media) { log("No live picture to save yet.", "warn"); return; }
+      const w = media.naturalWidth || media.videoWidth, h = media.naturalHeight || media.videoHeight;
+      const canvas = el("canvas"); canvas.width = w; canvas.height = h;
+      canvas.getContext("2d").drawImage(media, 0, 0, w, h);
+      canvas.toBlob(blob => {
+        const a = el("a"); a.href = URL.createObjectURL(blob);
+        a.download = `emo-snapshot-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.png`;
+        a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        log("Snapshot saved.", "good");
+      }, "image/png");
+    }
+
+    // ---------- Face & expressions ----------
+    function buildFaces() {
+      $$("[data-face]").forEach(screen => {
+        const face = el("div", "face"); face.dataset.expr = state.expression;
+        const eyes = el("div", "face-eyes"); eyes.append(el("span", "eye"), el("span", "eye"));
+        face.append(eyes, el("span", "mouth"), el("span", "zzz", "z z"));
+        screen.append(face, el("div", "face-caption", "EMO VISUAL INTERFACE"));
+      });
+      $$("[data-expr-grid]").forEach(grid => EXPRESSIONS.forEach(([key, emoji, label]) => {
+        const b = el("button", "expr-btn"); b.dataset.expr = key; b.type = "button";
+        b.append(el("span", null, emoji), document.createTextNode(label));
+        b.addEventListener("click", () => setExpression(key));
+        grid.append(b);
+      }));
+    }
+
+    function renderExpression() {
+      $$(".face").forEach(f => { f.dataset.expr = state.expression; });
+      $$(".expr-btn").forEach(b => b.classList.toggle("active", b.dataset.expr === state.expression));
+      $("#hero-face").style.setProperty("--eye", EYE_COLORS[state.expression] || "#53d9ed");
+    }
+
+    function setExpression(key) {
+      if (!send({ action: "set_expression", expression: key })) {
+        state.expression = key; renderExpression();
+        log(`Preview set to ${key}; not sent because the cloud connection is down.`, "warn");
       }
     }
 
-    function appendLog(message) {
-      const container = document.getElementById("logs-container");
-      if (!container) return;
+    // ---------- Movement ----------
+    function move(direction) {
+      if (!state.robot.online) { log("Robot is offline, so the move was not sent.", "warn"); return; }
+      send({ action: "move", direction });
+      const b = $(`#dpad [data-move="${direction}"]`);
+      if (b) { b.classList.add("pressed"); setTimeout(() => b.classList.remove("pressed"), 160); }
+    }
 
-      const line = document.createElement("div");
-      line.className = "log-line";
-      line.textContent = `[${new Date().toLocaleTimeString()}] ${String(message)}`;
+    // ---------- Chat ----------
+    const CHIPS = ["How are you?", "What's your battery?", "How hot are you?", "What do you see?", "Be happy", "What can you do?"];
 
-      container.appendChild(line);
+    function buildChat() {
+      CHIPS.forEach(text => {
+        const c = el("button", "chip", text); c.type = "button";
+        c.addEventListener("click", () => sendChat(text));
+        $("#chat-chips").append(c);
+      });
+      $("#chat-form").addEventListener("submit", e => {
+        e.preventDefault();
+        const input = $("#chat-input"), text = input.value.trim();
+        if (text && sendChat(text)) input.value = "";
+      });
+    }
 
-      // Keep the log panel responsive during long-running sessions.
-      while (container.children.length > 200) {
-        container.removeChild(container.firstChild);
+    function sendChat(text) {
+      const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+      if (!send({ action: "chat", text, id })) { log("Not connected to the cloud. Message not sent.", "warn"); return false; }
+      return true;
+    }
+
+    function addChat(msg, live = true) {
+      $("#chat-empty")?.remove();
+      const body = $("#chat-body");
+      const mine = msg.role === "user";
+      const row = el("div", `msg ${mine ? "user" : "robot"}${msg.error ? " error" : ""}`);
+      if (!mine) { const ava = el("div", "bot-ava"); ava.append(el("i"), el("i")); row.append(ava); }
+      const col = el("div", "msg-col");
+      const who = mine ? (msg.by === username ? "You" : msg.by) : (msg.by && msg.by !== "system" ? msg.by : "EMO");
+      col.append(el("div", "meta", `${who} · ${fmtClock(msg.ts || Date.now() / 1000)}`), el("div", "bubble", msg.text));
+      row.append(col);
+      $("#typing")?.remove();
+      body.append(row);
+      if (mine) state.pending.add(msg.id); else state.pending.delete(msg.id);
+      if (state.pending.size) showTyping();
+      if (live && !mine && state.view !== "control") { state.unread++; renderUnread(); }
+      scrollChat();
+    }
+
+    function showTyping() {
+      $("#typing")?.remove();
+      const row = el("div", "msg robot typing"); row.id = "typing";
+      const ava = el("div", "bot-ava"); ava.append(el("i"), el("i"));
+      const bubble = el("div", "bubble"); bubble.append(el("i"), el("i"), el("i"));
+      row.append(ava, bubble);
+      $("#chat-body").append(row);
+    }
+
+    function renderUnread() {
+      const c = $("#chat-count");
+      c.textContent = state.unread; c.classList.toggle("hidden", !state.unread);
+    }
+    function scrollChat() { const b = $("#chat-body"); b.scrollTop = b.scrollHeight; }
+
+    // ---------- Activity log ----------
+    const LOG_ICON = { info: "i", good: "✓", warn: "!", error: "×" };
+    function log(text, level = "info", ts = Date.now() / 1000) {
+      const box = $("#log");
+      const item = el("div", `log-item ${LOG_ICON[level] ? level : "info"}`);
+      item.append(el("span", "log-ico", LOG_ICON[level] || "i"), el("span", null, text), el("span", "log-time num", fmtTime(ts)));
+      box.prepend(item);
+      while (box.children.length > 200) box.lastChild.remove();
+    }
+
+    // ---------- Translator (REST: gateway → ai-service) ----------
+    function buildTranslator() {
+      $$("#tr-lang button").forEach(b => b.addEventListener("click", () => {
+        state.trLang = b.dataset.lang;
+        $$("#tr-lang button").forEach(x => x.classList.toggle("active", x === b));
+      }));
+      $("#tr-btn").addEventListener("click", translate);
+      $("#tr-input").addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) translate(); });
+    }
+
+    async function translate() {
+      const text = $("#tr-input").value.trim(), out = $("#tr-out"), btn = $("#tr-btn");
+      if (!text) { out.replaceChildren(el("span", "muted", "Type something to translate first.")); return; }
+      btn.disabled = true; out.replaceChildren(el("span", "muted", "Translating…"));
+      try {
+        const r = await fetch("/api/translate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, lang: state.trLang }) });
+        const data = await r.json();
+        const result = data.result || data.detail || "No result.";
+        out.replaceChildren(document.createTextNode(result));
+        if (r.ok && !String(result).startsWith("Translation error")) {
+          state.trHistory.unshift({ text, result, lang: state.trLang });
+          state.trHistory = state.trHistory.slice(0, 8);
+          renderTrHistory();
+        }
+      } catch (e) {
+        out.replaceChildren(el("span", "muted", `Translator unreachable: ${e.message}`));
+      } finally { btn.disabled = false; }
+    }
+
+    function renderTrHistory() {
+      const box = $("#tr-history"); box.replaceChildren();
+      state.trHistory.forEach(h => {
+        const item = el("div", "history-item");
+        item.append(el("div", "src", `${h.text} → ${h.lang}`), el("div", "dst", h.result));
+        box.append(item);
+      });
+    }
+
+    // ---------- Team & admin ----------
+    function buildTeam() {
+      TEAM.forEach(([name, roleName, desc]) => {
+        const card = el("div", "member");
+        const initials = name.split(" ").map(w => w[0]).join("").slice(0, 2);
+        card.append(el("div", "avatar", initials), el("h4", null, name), el("div", "role", roleName), el("p", null, desc));
+        $("#team").append(card);
+      });
+      $("#acct-user").textContent = username;
+      $("#acct-role").textContent = role.toUpperCase();
+    }
+
+    const authHeaders = (extra = {}) => ({ Authorization: `Bearer ${token}`, ...extra });
+
+    async function api(path, options = {}) {
+      const r = await fetch(path, { ...options, headers: authHeaders(options.headers) });
+      let data = null;
+      try { data = await r.json(); } catch (_) {}
+      if (r.status === 401) { logout(data?.detail || "Please sign in again."); throw new Error("signed out"); }
+      if (!r.ok) throw new Error(data?.detail || `HTTP ${r.status}`);
+      return data;
+    }
+
+    function applyRole(newRole) {
+      role = newRole;
+      try { localStorage.setItem("emo_role", role); } catch (_) {}
+      $("#user-role").textContent = role.toUpperCase();
+      $("#acct-role").textContent = role.toUpperCase();
+      $("#nav-admin").classList.toggle("hidden", role !== "admin");
+      if (role !== "admin" && state.view === "admin") showView("overview");
+    }
+
+    async function refreshMe() {
+      try {
+        const me = await api("/api/me");
+        if (me.role !== role) {
+          log(`Your role changed to ${me.role.toUpperCase()}.`, "info");
+          applyRole(me.role);
+        }
+      } catch (_) {}
+    }
+
+    function adminNotice(text, tone) {
+      const m = $("#admin-msg");
+      m.className = `status-chip ${tone}`;
+      m.style.marginBottom = "12px";
+      m.textContent = text;
+      clearTimeout(adminNotice.t);
+      adminNotice.t = setTimeout(() => m.classList.add("hidden"), 6000);
+    }
+
+    async function changeRole(user, newRole) {
+      const verb = newRole === "admin" ? `Make ${user.username} an admin?` : `Remove admin rights from ${user.username}?`;
+      if (!confirm(verb)) return;
+      try {
+        const updated = await api(`/api/users/${user.id}/role`, {
+          method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ role: newRole }),
+        });
+        adminNotice(`✓ ${updated.username} is now ${updated.role === "admin" ? "an admin" : "a customer"}.`, "good");
+        log(`${updated.username} is now ${updated.role.toUpperCase()}.`, "good");
+        loadUsers();
+      } catch (e) {
+        if (e.message !== "signed out") adminNotice(`! ${e.message}`, "warning");
       }
-
-      container.scrollTop = container.scrollHeight;
     }
 
-    function clearLogs() {
-      const container = document.getElementById("logs-container");
-      if (container) container.replaceChildren();
-      appendLog("Log display cleared.");
+    async function loadUsers() {
+      const box = $("#admin-users");
+      try {
+        let users;
+        try { users = await api("/api/users"); }
+        catch (e) {
+          if (e.message === "Admins only.") { applyRole("customer"); return; }
+          throw e;
+        }
+        const admins = users.filter(u => u.role === "admin").length;
+        const tiles = $("#admin-tiles"); tiles.replaceChildren();
+        [["Accounts", users.length, "users"], ["Admins", admins, "shield"], ["Customers", users.length - admins, "user"], ["Dashboards open", state.robot.viewers || 1, "monitor"]]
+          .forEach(([label, value, ic]) => {
+            const card = el("div", "card tile");
+            const top = el("div", "tile-label"); const i = el("span", "tile-icon"); i.append(icon(ic)); top.append(i, el("span", null, label));
+            card.append(top, el("div", "tile-value num", String(value)));
+            tiles.append(card);
+          });
+        const table = el("table", "data-table");
+        const head = el("tr");
+        head.append(el("th", null, "ID"), el("th", null, "Username"), el("th", null, "Role"), el("th", "r", "Action"));
+        const thead = el("thead"); thead.append(head);
+        const tbody = el("tbody");
+        users.forEach(u => {
+          const tr = el("tr");
+          const roleTd = el("td");
+          roleTd.append(el("span", `role-badge ${u.role === "admin" ? "admin" : "customer"}`, String(u.role || "customer").toUpperCase()));
+          const actionTd = el("td", "r");
+          if (u.username === username) {
+            actionTd.append(el("span", "muted small", "You"));
+          } else if (u.role === "admin") {
+            const b = el("button", "btn btn-sm", "Remove admin");
+            b.addEventListener("click", () => changeRole(u, "customer"));
+            actionTd.append(b);
+          } else {
+            const b = el("button", "btn btn-sm btn-primary", "Make admin");
+            b.addEventListener("click", () => changeRole(u, "admin"));
+            actionTd.append(b);
+          }
+          tr.append(el("td", "num muted", `#${u.id}`), el("td", null, u.username), roleTd, actionTd);
+          tbody.append(tr);
+        });
+        table.append(thead, tbody);
+        box.replaceChildren(table);
+      } catch (e) {
+        if (e.message !== "signed out") box.replaceChildren(el("p", "muted small", `Could not load users: ${e.message}`));
+      }
     }
 
-    function switchTab(tabName) {
-      const allowedTabs = ["dashboard", "vision", "settings", "admin"];
-      if (!allowedTabs.includes(tabName)) return;
+    // ---------- WebSocket ----------
+    function connect() {
+      if (state.leaving) return;
+      const proto = location.protocol === "https:" ? "wss:" : "ws:";
+      setPill("#pill-cloud", "warning", "Cloud: connecting");
+      let ws;
+      try { ws = new WebSocket(`${proto}//${location.host}/ws?token=${encodeURIComponent(token)}`); }
+      catch (e) { retry(); return; }
+      state.ws = ws;
 
-      allowedTabs.forEach(name => {
-        const view = document.getElementById(`view-${name}`);
-        const nav = document.getElementById(`nav-${name}`);
+      ws.onopen = () => { state.wsOpen = true; state.retry = 0; setPill("#pill-cloud", "good", "Cloud: connected"); };
+      ws.onclose = e => {
+        state.wsOpen = false;
+        if (e.code === 4401) { logout("Your session expired. Please sign in again."); return; }
+        setPill("#pill-cloud", "critical", "Cloud: disconnected");
+        state.robot.online = false; renderRobot();
+        retry();
+      };
+      ws.onmessage = e => {
+        let msg; try { msg = JSON.parse(e.data); } catch { return; }
+        handle(msg);
+      };
+    }
 
-        if (view) view.classList.toggle("hidden", name !== tabName);
-        if (nav) nav.classList.toggle("active", name === tabName);
+    function retry() {
+      if (state.leaving || state.retryTimer) return;
+      state.retry++;
+      const delay = Math.min(15000, 1000 * 2 ** Math.min(state.retry, 4));
+      log(`Cloud connection lost. Retrying in ${Math.round(delay / 1000)}s…`, "warn");
+      state.retryTimer = setTimeout(() => { state.retryTimer = null; connect(); }, delay);
+    }
+
+    function handle(msg) {
+      switch (msg.type) {
+        case "snapshot":
+          state.robot = { online: false, info: {}, since: null, viewers: 0, ...msg.status };
+          state.robot.info = msg.status?.info || {};
+          state.telemetry = msg.telemetry || null;
+          state.history = msg.history || [];
+          state.expression = msg.expression || "neutral";
+          $$(".msg").forEach(n => n.remove()); state.pending.clear();
+          (msg.chat || []).forEach(c => addChat(c, false));
+          $("#typing")?.remove(); state.pending.clear();
+          renderRobot(); renderTiles(); drawChart(); renderExpression();
+          log(state.robot.online ? `Connected. ${state.robot.info.name || "Robot"} is online.` : "Connected to the cloud. Robot is offline.", state.robot.online ? "good" : "info");
+          break;
+        case "robot_status":
+          state.robot = { ...state.robot, ...msg.status, info: msg.status.info || {} };
+          if (!state.robot.online) state.cam.lastFrameAt = 0;
+          renderRobot();
+          break;
+        case "telemetry":
+          state.telemetry = msg.data;
+          state.history.push(msg.data);
+          if (state.history.length > 150) state.history.shift();
+          if (!state.robot.online) state.robot.online = true;
+          renderTiles(); drawChart(); renderRobot();
+          break;
+        case "frame": onFrame(msg); break;
+        case "expression":
+          state.expression = msg.expression; renderExpression();
+          log(`${msg.by === "robot" ? "Robot" : msg.by} set expression to ${msg.expression.toUpperCase()}${msg.delivered ? "" : " (robot offline)"}.`, msg.delivered ? "info" : "warn");
+          break;
+        case "chat": addChat(msg); break;
+        case "log": log(msg.log, msg.level || "info", msg.ts); break;
+        case "translation": break;
+      }
+    }
+
+    function logout(reason) {
+      state.leaving = true;
+      clearTimeout(state.retryTimer);
+      if (state.ws) { state.ws.onclose = null; state.ws.close(); }
+      stopDeviceCam();
+      ["emo_token", "emo_username", "emo_role"].forEach(k => localStorage.removeItem(k));
+      if (reason) alert(reason);
+      location.href = "/static/index.html";
+    }
+
+    // ---------- Boot ----------
+    function boot() {
+      $$("[data-icon]").forEach(n => { n.innerHTML = svgIcon(n.dataset.icon); });
+      $("#user-name").textContent = username;
+      $("#user-role").textContent = role.toUpperCase();
+      $("#user-avatar").textContent = username.slice(0, 1).toUpperCase();
+      if (role === "admin") $("#nav-admin").classList.remove("hidden");
+
+      $$(".nav button[data-view]").forEach(b => b.addEventListener("click", () => showView(b.dataset.view)));
+      $$("[data-goto]").forEach(b => b.addEventListener("click", () => showView(b.dataset.goto)));
+      $("#logout-btn").addEventListener("click", () => logout());
+      $("#log-clear").addEventListener("click", () => { $("#log").replaceChildren(); });
+      $("#admin-refresh").addEventListener("click", loadUsers);
+      $$("#dpad [data-move]").forEach(b => b.addEventListener("click", () => move(b.dataset.move)));
+      document.addEventListener("keydown", e => {
+        if (state.view !== "control" || ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
+        const dir = { ArrowUp: "forward", ArrowDown: "backward", ArrowLeft: "left", ArrowRight: "right", " ": "stop" }[e.key];
+        if (dir) { e.preventDefault(); move(dir); }
       });
 
-      const titles = {
-        dashboard: "Robot Dashboard",
-        vision: "Computer Vision",
-        settings: "Settings & Project Team",
-        admin: "Admin Console"
-      };
+      buildTiles(); buildChartControls(); buildCams(); buildFaces(); buildChat(); buildTranslator(); buildTeam();
+      renderRobot(); renderTiles(); renderExpression();
+      log(`Signed in as ${username}.`);
 
-      setText("page-title", titles[tabName]);
+      let saved = "overview";
+      try { saved = localStorage.getItem("emo_view") || "overview"; } catch (_) {}
+      showView(saved);
+      connect();
+      refreshMe();                                         // pick up role changes since login
 
-      if (tabName === "admin") {
-        const role = (localStorage.getItem("emo_role") || "customer").toLowerCase();
-
-        if (role === "admin") {
-          fetchAdminUsers();
-        } else {
-          appendLog("Admin console is restricted to admin accounts.");
-          switchTab("dashboard");
-        }
-      }
+      setInterval(renderCam, 1000);                       // stale-frame detection + fps
+      setInterval(() => { if (state.robot.online) renderRobot(); }, 15000); // "connected for" times
+      new ResizeObserver(() => drawChart()).observe($("#chart-wrap"));
     }
 
-    document.addEventListener("keydown", event => {
-      if (
-        event.key === "Enter" &&
-        document.activeElement?.id === "translate-input"
-      ) {
-        sendTranslation();
-      }
-    });
+    boot();
+  })();
   </script>
 </body>
 </html>

@@ -1,34 +1,501 @@
-import asyncio
-import websockets
-import json
-import random
+"""
+EMO Robot — Robot Agent (runs ON the robot, not in the cloud)
+-------------------------------------------------------------
+Links the physical robot to the cloud dashboard.
 
-async def simulate_hardware():
-    uri = "ws://127.0.0.1:8000/ws"
-    print("🤖 Starting Hardware Simulator (Simulating your friend's laptop)...")
-    
+    camera + sensors ──► robot_agent ──WebSocket──► gateway /ws/robot ──► robot-service ──► dashboards
+    chat / commands  ◄──────────────── commands ◄──────────────────────────────────────────┘
+
+The robot dials OUT to the cloud, so the robot's network needs no
+port-forwarding. The AI brain runs here on the device; the cloud only relays.
+
+What it does:
+    telemetry   battery, charging, CPU load, memory, uptime (psutil)
+                GPU temperature + load (nvidia-smi), CPU temperature (Linux/Pi/Jetson)
+    camera      JPEG frames at --fps (or a test pattern with --simulate)
+    chat        answers with the local Ollama brain (same models as imu.py);
+                "what do you see?" uses the vision model on the current frame.
+                Without Ollama it still answers status questions from its sensors.
+    commands    set_expression, move (hook for the ESP32 motor board)
+
+Usage:
+    python robot/robot_agent.py                          # local gateway, ws://localhost:8000
+    python robot/robot_agent.py --server ws://localhost  # Docker gateway on port 80
+    python robot/robot_agent.py --server wss://your-cloud-host --token <robot token>
+    python robot/robot_agent.py --no-camera              # telemetry only
+    python robot/robot_agent.py --simulate               # no hardware: test pattern + fake battery
+
+Environment: EMO_SERVER, EMO_ROBOT_TOKEN, EMO_CAMERA_INDEX, EMO_BRAIN_MODEL, EMO_EYES_MODEL
+Note: a camera can only be opened by one program at a time, so stop this
+agent before running imu.py (or vice versa) until the two are merged.
+"""
+import argparse
+import asyncio
+import base64
+import json
+import math
+import os
+import platform
+import re
+import shutil
+import subprocess
+import sys
+import threading
+import time
+from urllib.parse import quote
+
+import cv2
+import numpy as np
+import psutil
+import websockets
+
+try:
+    import ollama
+except ImportError:  # brain is optional
+    ollama = None
+
+CLOSE_UNAUTHORIZED = 4401
+BRAIN_MODEL = os.getenv("EMO_BRAIN_MODEL", "llama3.2:3b")   # same as imu.py
+EYES_MODEL = os.getenv("EMO_EYES_MODEL", "qwen3-vl:4b")     # same as imu.py
+LOOK_WORDS = ("look", "see", "what is this", "hold", "show", "wearing", "colour", "color")
+EXPRESSION_WORDS = {
+    "happy": "happy", "smile": "happy", "joy": "happy",
+    "curious": "curious", "wonder": "curious",
+    "surprised": "surprised", "surprise": "surprised", "shocked": "surprised", "wow": "surprised",
+    "sleepy": "sleepy", "sleep": "sleepy", "tired": "sleepy",
+    "processing": "processing", "think": "processing", "thinking": "processing",
+    "neutral": "neutral", "normal": "neutral", "calm": "neutral",
+}
+
+
+# --- Sensors -----------------------------------------------------------------
+_NVIDIA_SMI = shutil.which("nvidia-smi")
+
+
+def read_gpu() -> dict:
+    if not _NVIDIA_SMI:
+        return {}
     try:
-        async with websockets.connect(uri, ping_interval=None, ping_timeout=None) as websocket:
-            print("✅ Successfully linked hardware simulator to EMO backend server!")
-            
-            while True:
-                # Simulate telemetry data from the robot body
-                battery = random.randint(75, 98)
-                temp = round(random.uniform(36.5, 39.2), 1)
-                
-                payload = {
-                    "action": "hardware_telemetry",
-                    "log": f"📊 [Hardware Body] Battery: {battery}% | CPU Temp: {temp}°C | Status: Nominal"
-                }
-                
-                await websocket.send(json.dumps(payload))
-                print(f"Sent telemetry: {payload['log']}")
-                
-                # Wait 5 seconds before sending the next telemetry update
-                await asyncio.sleep(5)
-                
-    except Exception as e:
-        print(f"❌ Connection error: {e}. Make sure your FastAPI server is running!")
+        out = subprocess.run(
+            [_NVIDIA_SMI, "--query-gpu=name,temperature.gpu,utilization.gpu",
+             "--format=csv,noheader,nounits"],
+            capture_output=True, text=True, timeout=3,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        ).stdout.strip().splitlines()[0]
+        name, temp, load = [part.strip() for part in out.split(",")]
+        return {"gpu_name": name, "gpu_temp": float(temp), "gpu_load": float(load)}
+    except Exception:
+        return {}
+
+
+def read_cpu_temp() -> float | None:
+    sensors = getattr(psutil, "sensors_temperatures", None)
+    if not sensors:
+        return None  # not available on Windows/macOS
+    try:
+        for entries in sensors().values():
+            if entries:
+                return round(entries[0].current, 1)
+    except Exception:
+        pass
+    return None
+
+
+def read_robot_body() -> dict:
+    """Readings from the robot's own hardware (they override the computer's).
+
+    Today this returns nothing, so the dashboard shows the computer's battery.
+    When the robot body is built, return any of these keys and the dashboard
+    shows them automatically - nothing in the cloud needs to change:
+        battery (0-100), charging (True/False), cpu_temp (°C), plus any extra
+        key you like (it is stored in the telemetry history).
+
+    Example: an ESP32 on USB serial printing lines like "BAT 87 1":
+        line = BODY.readline().decode().split()          # BODY: see below
+        if line[:1] == ["BAT"]:
+            return {"battery": int(line[1]), "charging": line[2] == "1"}
+    Example: a battery gauge (INA219 / MAX17048) on a Raspberry Pi's I2C pins:
+        read the voltage with the sensor's library and convert it to a percentage.
+    """
+    return {}
+
+
+class Telemetry:
+    def __init__(self, simulate: bool):
+        self.simulate = simulate
+        self.sim_battery = 96.0
+        self.last: dict = {}
+        psutil.cpu_percent(interval=None)  # prime the CPU counter
+
+    def read(self) -> dict:
+        data = {
+            "cpu_load": round(psutil.cpu_percent(interval=None), 1),
+            "memory": round(psutil.virtual_memory().percent, 1),
+            "uptime_s": int(time.time() - psutil.boot_time()),
+        }
+        battery = psutil.sensors_battery()       # the computer's own battery (laptops)
+        if battery is not None:
+            data["battery"] = round(battery.percent)
+            data["charging"] = bool(battery.power_plugged)
+        data.update(read_robot_body())            # the robot body's sensors win
+        if "battery" not in data and self.simulate:
+            self.sim_battery = max(5.0, self.sim_battery - 0.05)
+            data["battery"], data["charging"] = round(self.sim_battery), False
+        cpu_temp = read_cpu_temp()
+        if cpu_temp is not None:
+            data["cpu_temp"] = cpu_temp
+        data.update(read_gpu())
+        self.last = data
+        return data
+
+
+# --- Camera ------------------------------------------------------------------
+class Camera:
+    def __init__(self, index: int, width: int, quality: int, simulate: bool):
+        self.width, self.quality, self.simulate = width, quality, simulate
+        self.cap = None
+        self.last_jpeg: bytes | None = None
+        self.started = time.time()
+        if index >= 0:
+            backend = cv2.CAP_DSHOW if os.name == "nt" else cv2.CAP_ANY
+            cap = cv2.VideoCapture(index, backend)
+            if cap.isOpened() and cap.read()[0]:
+                self.cap = cap
+            else:
+                cap.release()
+
+    @property
+    def available(self) -> bool:
+        return self.cap is not None or self.simulate
+
+    @property
+    def source(self) -> str:
+        return "camera" if self.cap is not None else ("test pattern" if self.simulate else "none")
+
+    def _test_pattern(self) -> np.ndarray:
+        h, w = 360, 640
+        t = time.time() - self.started
+        x = np.linspace(0, 1, w, dtype=np.float32)
+        frame = np.zeros((h, w, 3), np.uint8)
+        frame[:] = np.stack([90 + 60 * x, 40 + 40 * x, 30 + 20 * x], axis=1).astype(np.uint8)
+        cx = int(w / 2 + math.sin(t) * w / 3)
+        cv2.circle(frame, (cx, h // 2), 46, (237, 217, 83), -1, cv2.LINE_AA)
+        cv2.putText(frame, "EMO TEST PATTERN", (24, 44), cv2.FONT_HERSHEY_SIMPLEX, 0.9,
+                    (255, 255, 255), 2, cv2.LINE_AA)
+        cv2.putText(frame, time.strftime("%H:%M:%S"), (24, h - 24), cv2.FONT_HERSHEY_SIMPLEX,
+                    0.8, (255, 255, 255), 2, cv2.LINE_AA)
+        return frame
+
+    def read_jpeg(self):
+        if self.cap is not None:
+            ok, frame = self.cap.read()
+            if not ok:
+                return None
+        elif self.simulate:
+            frame = self._test_pattern()
+        else:
+            return None
+        h, w = frame.shape[:2]
+        if w > self.width:
+            frame = cv2.resize(frame, (self.width, int(h * self.width / w)), interpolation=cv2.INTER_AREA)
+        h, w = frame.shape[:2]
+        ok, buf = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, self.quality])
+        if not ok:
+            return None
+        self.last_jpeg = buf.tobytes()
+        return base64.b64encode(self.last_jpeg).decode("ascii"), w, h
+
+    def release(self):
+        if self.cap is not None:
+            self.cap.release()
+
+
+# --- Brain (chat) ------------------------------------------------------------
+class Brain:
+    """Answers chat. Uses local Ollama models when running; otherwise falls back
+    to built-in skills that answer from the robot's own sensors."""
+
+    def __init__(self, name: str):
+        self.name = name
+        self.models: set[str] = set()
+        self.checked_at = 0.0
+        self.warmed = False
+        self.lock = threading.Lock()   # answer one message at a time, in order
+        self.turns: list[dict] = []    # plain user/assistant turns (no sensor text)
+        self.system = (
+            f"You are {name}, a small desk companion robot, chatting with your owners through a "
+            "web dashboard. Reply in 1-3 short, friendly sentences of plain text. "
+            "Below are your live sensor readings and, sometimes, what your camera sees. Use them "
+            "only when they help answer; never copy, list or quote them back. If no camera "
+            "description is given, you did not look, so never describe what you see.")
+
+    def refresh(self) -> None:
+        if ollama is None or time.time() - self.checked_at < 30:
+            return
+        self.checked_at = time.time()
+        try:
+            self.models = {m.model for m in ollama.list().models}
+        except Exception:
+            self.models = set()
+        if self.status == "online" and not self.warmed:
+            self.warmed = True
+            threading.Thread(target=self._warm, daemon=True).start()
+
+    def _warm(self) -> None:
+        """Load the model into GPU memory now, so the first chat reply is fast."""
+        try:
+            ollama.generate(model=BRAIN_MODEL, prompt="", keep_alive="30m")
+            print(f"[agent] AI brain ready ({BRAIN_MODEL}).")
+        except Exception as e:
+            self.warmed = False
+            print(f"[agent] Could not warm up {BRAIN_MODEL}: {e}")
+
+    def has(self, model: str) -> bool:
+        return model in self.models or f"{model}:latest" in self.models
+
+    @property
+    def status(self) -> str:
+        return "online" if self.has(BRAIN_MODEL) else "offline"
+
+    # -- built-in skills (work without Ollama) --
+    @staticmethod
+    def detect_expression(text: str) -> str | None:
+        words = re.findall(r"[a-z]+", text.lower())
+        verbs = {"be", "look", "act", "feel", "make", "show", "get", "go", "face"}
+        for word in words:
+            if word in EXPRESSION_WORDS and (len(words) <= 3 or verbs & set(words)):
+                return EXPRESSION_WORDS[word]
+        return None
+
+    def status_text(self, t: dict, camera: Camera) -> str:
+        parts = []
+        if "battery" in t:
+            parts.append(f"battery {t['battery']}%" + (" and charging" if t.get("charging") else ""))
+        if "cpu_load" in t:
+            parts.append(f"CPU load {t['cpu_load']:.0f}%")
+        if "memory" in t:
+            parts.append(f"memory {t['memory']:.0f}%")
+        if "gpu_temp" in t:
+            parts.append(f"GPU {t['gpu_temp']:.0f}°C")
+        if "cpu_temp" in t:
+            parts.append(f"CPU {t['cpu_temp']:.0f}°C")
+        parts.append("camera live" if camera.source == "camera" else f"camera: {camera.source}")
+        return ", ".join(parts)
+
+    def skill(self, text: str, t: dict, camera: Camera) -> str | None:
+        q = text.lower()
+        if re.search(r"\b(hi|hello|hey|namaste|annyeong)\b", q):
+            return f"Hello! I'm {self.name}. Ask me for my status, battery or temperature."
+        if re.search(r"battery|charg|power", q):
+            if "battery" not in t:
+                return "I can't read a battery on this device."
+            return f"My battery is at {t['battery']}%" + (", and I'm charging." if t.get("charging") else ".")
+        if re.search(r"temp|hot|heat|warm|cool", q):
+            readings = [f"my GPU is {t['gpu_temp']:.0f}°C"] if "gpu_temp" in t else []
+            if "cpu_temp" in t:
+                readings.append(f"my CPU is {t['cpu_temp']:.0f}°C")
+            return ("Right now " + " and ".join(readings) + ".") if readings else \
+                "This device doesn't expose temperature sensors to me."
+        if re.search(r"status|how are you|health|doing|system", q):
+            return f"All systems running: {self.status_text(t, camera)}."
+        if re.search(r"\btime\b", q):
+            return f"It's {time.strftime('%H:%M')} here."
+        if re.search(r"help|what can you do|command", q):
+            return ("I can report my status, battery and temperature, change my face "
+                    "(try 'be happy'), and with my AI brain running I can chat and describe what I see.")
+        if any(w in q for w in LOOK_WORDS):
+            return (f"My camera is on ({camera.source}), but my vision model isn't running, "
+                    "so I can't describe what I see yet.")
+        return None
+
+    def answer(self, text: str, t: dict, camera: Camera) -> tuple[str, bool]:
+        """Returns (reply, is_error). Messages are answered strictly one at a time."""
+        with self.lock:
+            return self._answer(text, t, camera)
+
+    def _answer(self, text: str, t: dict, camera: Camera) -> tuple[str, bool]:
+        self.refresh()
+        wants_look = any(w in text.lower() for w in LOOK_WORDS)
+
+        vision = None
+        if wants_look and self.has(EYES_MODEL) and camera.last_jpeg:
+            try:
+                r = ollama.chat(model=EYES_MODEL, keep_alive="30m", messages=[{
+                    "role": "user",
+                    "content": f"Describe this image factually in 1-2 sentences, focusing on: {text}",
+                    "images": [camera.last_jpeg],
+                }])
+                vision = r["message"]["content"]
+            except Exception:
+                vision = None
+
+        if self.status == "online":
+            system = f"{self.system}\n\nLive sensor readings: {self.status_text(t, camera)}."
+            if vision:
+                system += f"\nWhat your camera sees right now: {vision}"
+            messages = ([{"role": "system", "content": system}] + self.turns[-10:]
+                        + [{"role": "user", "content": text}])
+            try:
+                r = ollama.chat(model=BRAIN_MODEL, messages=messages, keep_alive="30m",
+                                options={"num_predict": 160})
+                reply = r["message"]["content"].strip()
+                self.turns += [{"role": "user", "content": text},
+                               {"role": "assistant", "content": reply}]
+                return reply, False
+            except Exception as e:
+                return f"My AI brain hit an error: {e}", True
+
+        if vision:
+            return vision, False
+        skill = self.skill(text, t, camera)
+        if skill:
+            return skill, False
+        return (f"My AI brain (Ollama with {BRAIN_MODEL}) isn't running on the robot, so right "
+                "now I can only answer status questions. Try 'status', 'battery', "
+                "'temperature' or 'be happy'."), True
+
+
+# --- Hardware hooks ----------------------------------------------------------
+# The serial link to the robot body (ESP32/Arduino). Once it is plugged in:
+#   import serial                                   # pip install pyserial
+#   BODY = serial.Serial("COM5", 115200, timeout=0.1)  # Linux/Pi: "/dev/ttyUSB0"
+BODY = None
+
+
+def apply_expression(expression: str) -> None:
+    """Show the expression on the robot's face screen."""
+    if BODY is not None:
+        BODY.write(f"EXPR {expression}\n".encode())
+    print(f"[agent] Expression -> {expression.upper()}")
+
+
+def apply_move(direction: str) -> tuple[str, str]:
+    """Drive the robot. Returns (detail, level) for the dashboard log."""
+    if BODY is None:
+        print(f"[agent] Move {direction.upper()} requested (no motor board attached)")
+        return f"Move {direction.upper()} received, but no motor controller is attached yet.", "warn"
+    BODY.write(f"MOVE {direction}\n".encode())
+    return f"Robot moving: {direction.upper()}", "good"
+
+
+# --- Main loop ---------------------------------------------------------------
+async def stream(ws, args, telemetry: Telemetry, camera: Camera, brain: Brain):
+    async def send(msg: dict):
+        await ws.send(json.dumps(msg))
+
+    async def telemetry_loop():
+        while True:
+            data = await asyncio.to_thread(telemetry.read)
+            await asyncio.to_thread(brain.refresh)
+            data["camera"] = camera.source
+            data["brain"] = brain.status
+            await send({"type": "telemetry", "data": data})
+            await asyncio.sleep(args.telemetry_every)
+
+    async def camera_loop():
+        interval = 1.0 / args.fps
+        while True:
+            started = time.perf_counter()
+            result = await asyncio.to_thread(camera.read_jpeg)
+            if result:
+                jpeg, w, h = result
+                await send({"type": "frame", "jpeg": jpeg, "w": w, "h": h, "ts": time.time()})
+            await asyncio.sleep(max(0.0, interval - (time.perf_counter() - started)))
+
+    async def handle_chat(msg: dict):
+        text = str(msg.get("text", ""))
+        expression = brain.detect_expression(text)
+        if expression:
+            apply_expression(expression)
+            await send({"type": "expression", "expression": expression})
+            await send({"type": "chat_reply", "id": msg.get("id"),
+                        "text": f"Okay! Switching to my {expression} face."})
+            return
+        reply, is_error = await asyncio.to_thread(brain.answer, text, telemetry.last, camera)
+        await send({"type": "chat_reply", "id": msg.get("id"), "text": reply, "error": is_error})
+
+    async def command_loop():
+        async for raw in ws:
+            msg = json.loads(raw)
+            if msg.get("type") != "command":
+                continue
+            command = msg.get("command")
+            if command == "set_expression":
+                expression = msg.get("expression", "neutral")
+                apply_expression(expression)
+                await send({"type": "ack", "command": "set_expression", "expression": expression})
+            elif command == "move":
+                detail, level = apply_move(str(msg.get("direction", "stop")))
+                await send({"type": "ack", "command": "move", "detail": detail, "level": level})
+            elif command == "chat":
+                asyncio.create_task(handle_chat(msg))  # don't block other commands
+
+    await asyncio.to_thread(brain.refresh)
+    await send({"type": "hello", "info": {
+        "name": args.name,
+        "os": f"{platform.system()} {platform.release()}",
+        "camera": camera.source,
+        "brain": brain.status,
+        "brain_model": BRAIN_MODEL,
+        "agent": "robot_agent.py",
+    }})
+    tasks = [telemetry_loop(), command_loop()]
+    if camera.available:
+        tasks.append(camera_loop())
+    await asyncio.gather(*tasks)
+
+
+async def run(args):
+    url = f"{args.server.rstrip('/')}/ws/robot?token={quote(args.token)}"
+    telemetry = Telemetry(args.simulate)
+    camera = Camera(-1 if args.no_camera else args.camera, args.width, args.quality, args.simulate)
+    brain = Brain(args.name)
+    await asyncio.to_thread(brain.refresh)
+    print(f"[agent] Camera: {camera.source} | GPU: {'yes' if _NVIDIA_SMI else 'no'} | "
+          f"Brain: {brain.status} | server: {args.server}")
+
+    backoff = 1
+    try:
+        while True:
+            try:
+                async with websockets.connect(url, max_size=None, ping_interval=20,
+                                              ping_timeout=20) as ws:
+                    print("[agent] Connected to the cloud. Streaming...")
+                    backoff = 1
+                    await stream(ws, args, telemetry, camera, brain)
+            except websockets.exceptions.ConnectionClosed as e:
+                if e.rcvd and e.rcvd.code == CLOSE_UNAUTHORIZED:
+                    sys.exit("[agent] Cloud rejected the robot token. Check --token / EMO_ROBOT_TOKEN.")
+                print(f"[agent] Connection closed ({e.rcvd.code if e.rcvd else 'no code'}).")
+            except (OSError, websockets.exceptions.WebSocketException, asyncio.TimeoutError) as e:
+                print(f"[agent] Cloud unreachable: {e}")
+            print(f"[agent] Reconnecting in {backoff}s...")
+            await asyncio.sleep(backoff)
+            backoff = min(backoff * 2, 30)
+    finally:
+        camera.release()
+
+
+def main():
+    p = argparse.ArgumentParser(description="EMO robot agent: streams camera + telemetry to the cloud.")
+    p.add_argument("--server", default=os.getenv("EMO_SERVER", "ws://localhost:8000"),
+                   help="gateway WebSocket base URL (ws:// or wss://)")
+    p.add_argument("--token", default=os.getenv("EMO_ROBOT_TOKEN", "emo-dev-robot-token"))
+    p.add_argument("--name", default="EMO-01", help="robot name shown on the dashboard")
+    p.add_argument("--camera", type=int, default=int(os.getenv("EMO_CAMERA_INDEX", "0")))
+    p.add_argument("--no-camera", action="store_true", help="telemetry only")
+    p.add_argument("--fps", type=float, default=8.0, help="camera frames per second")
+    p.add_argument("--width", type=int, default=640, help="max frame width in pixels")
+    p.add_argument("--quality", type=int, default=70, help="JPEG quality 1-100")
+    p.add_argument("--telemetry-every", type=float, default=2.0, help="seconds between telemetry")
+    p.add_argument("--simulate", action="store_true",
+                   help="use a test pattern if no camera, and fake battery if none")
+    args = p.parse_args()
+    try:
+        asyncio.run(run(args))
+    except KeyboardInterrupt:
+        print("\n[agent] Stopped.")
+
 
 if __name__ == "__main__":
-    asyncio.run(simulate_hardware())
+    main()
