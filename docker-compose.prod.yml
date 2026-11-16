@@ -14,8 +14,10 @@
 #
 # Robot side: python robot/robot_agent.py --server wss://<server name> --token <EMO_ROBOT_TOKEN>
 
+# The four Python services share one image. Only the gateway builds it: when
+# all four had "build:", Compose built the same tag four times in parallel and
+# failed with 'image "emo-robot:latest": already exists'.
 x-emo-common: &emo-common
-  build: .
   image: emo-robot:latest
   restart: unless-stopped
   env_file: ${EMO_ENV_FILE:-.env}
@@ -40,6 +42,7 @@ services:
 
   gateway:
     <<: *emo-common
+    build: .
     working_dir: /app/services/gateway
     command: uvicorn main:app --host 0.0.0.0 --port 8000
     expose:
