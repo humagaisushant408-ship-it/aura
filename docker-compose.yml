@@ -1,27 +1,50 @@
-# EMO Robot — microservice topology.
-# One shared image (built from ./Dockerfile) runs as four independent
-# containers. The gateway is the only public entry point (port 80).
+# EMO Robot — development topology (6 containers).
+#
+#   browsers / robot ──80/443──► proxy (Nginx) ──► gateway ──► auth-service ──► database (Postgres)
+#                                                         ├──► ai-service
+#                                                         └──► robot-service
+#
+# One shared app image runs the four Python services; the project folder is
+# mounted into them so code edits show up after a restart. Only the proxy is
+# published. Secrets come from .env (copy .env.example to .env first).
+#
+#   python deploy/nginx/make_dev_cert.py     # once: local HTTPS certificate
+#   docker compose up -d --build
+#   docker compose exec auth-service python migrate_sqlite.py /app/emo_robot.db   # once: old accounts
 
 x-emo-common: &emo-common
   build: .
   restart: always
   volumes:
-    - .:/app          # persists the SQLite DB and source on the host
+    - .:/app          # live source code from the project folder (development only)
+  env_file: .env
   environment:
-    - EMO_SECRET_KEY=emo_robot_super_secret_commercial_key_2026
-    - EMO_DB_URL=sqlite:////app/emo_robot.db
+    - POSTGRES_HOST=database
     - AUTH_SERVICE_URL=http://auth-service:8001
     - AI_SERVICE_URL=http://ai-service:8002
     - ROBOT_SERVICE_URL=http://robot-service:8003
 
 services:
+  proxy:
+    image: nginx:1.27-alpine
+    container_name: emo_proxy
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./deploy/nginx/certs:/etc/nginx/certs:ro
+    depends_on:
+      - gateway
+
   gateway:
     <<: *emo-common
     container_name: emo_gateway
     working_dir: /app/services/gateway
     command: uvicorn main:app --host 0.0.0.0 --port 8000
-    ports:
-      - "80:8000"
+    expose:
+      - "8000"
     depends_on:
       - auth-service
       - ai-service
@@ -34,6 +57,9 @@ services:
     command: uvicorn main:app --host 0.0.0.0 --port 8001
     expose:
       - "8001"
+    depends_on:
+      database:
+        condition: service_healthy
 
   ai-service:
     <<: *emo-common
@@ -50,3 +76,19 @@ services:
     command: uvicorn main:app --host 0.0.0.0 --port 8003
     expose:
       - "8003"
+
+  database:
+    image: postgres:16-alpine
+    container_name: emo_database
+    restart: always
+    env_file: .env          # POSTGRES_DB / POSTGRES_USER / POSTGRES_PASSWORD
+    volumes:
+      - emo-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  emo-pgdata:

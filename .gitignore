@@ -4,3 +4,4 @@ venv/
 .env
 *.db
 camera_frame.jpg
+deploy/nginx/certs/
