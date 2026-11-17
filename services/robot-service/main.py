@@ -18,6 +18,9 @@ Endpoints:
     WS   /ws?token=<JWT>             dashboard channel (login token required)
     WS   /ws/robot?token=<token>     robot channel (EMO_ROBOT_TOKEN required)
 
+Robot messages: hello, telemetry, frame, ack, event, expression, chat_reply,
+and voice_question (a question heard out loud, shown on every dashboard).
+
 Run locally:  python main.py   (port 8003, from this directory)
 """
 import asyncio
@@ -285,6 +288,12 @@ async def robot_ws(websocket: WebSocket):
                 await hub.add_chat("robot", str(data.get("text", ""))[:4000],
                                    str(data.get("id", "")), by=hub.robot_info.get("name", "robot"),
                                    error=bool(data.get("error")))
+
+            elif kind == "voice_question":  # someone asked the robot out loud
+                text = str(data.get("text", "")).strip()[:CHAT_MAX_CHARS]
+                if text:
+                    await hub.add_chat("user", text, str(data.get("id") or uuid.uuid4().hex),
+                                       by="Voice (in person)")
 
             elif kind == "expression":  # the robot changed its own expression
                 expression = str(data.get("expression", ""))

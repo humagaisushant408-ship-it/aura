@@ -24,6 +24,8 @@ Usage:
     python robot/robot_agent.py --server wss://your-cloud-host --token <robot token>
     python robot/robot_agent.py --no-camera              # telemetry only
     python robot/robot_agent.py --simulate               # no hardware: test pattern + fake battery
+    python robot/robot_agent.py --voice                  # also listen on the mic and answer out loud
+    python robot/robot_agent.py --voice --wake-word emo  # only answer when addressed as "EMO"
 
 Environment: EMO_SERVER, EMO_ROBOT_TOKEN, EMO_CAMERA_INDEX, EMO_BRAIN_MODEL, EMO_EYES_MODEL
 Note: a camera can only be opened by one program at a time, so stop this
@@ -379,7 +381,7 @@ def apply_move(direction: str) -> tuple[str, str]:
 
 
 # --- Main loop ---------------------------------------------------------------
-async def stream(ws, args, telemetry: Telemetry, camera: Camera, brain: Brain):
+async def stream(ws, args, telemetry: Telemetry, camera: Camera, brain: Brain, voice=None):
     async def send(msg: dict):
         await ws.send(json.dumps(msg))
 
@@ -389,6 +391,7 @@ async def stream(ws, args, telemetry: Telemetry, camera: Camera, brain: Brain):
             await asyncio.to_thread(brain.refresh)
             data["camera"] = camera.source
             data["brain"] = brain.status
+            data["voice"] = f"on ({voice.mouth})" if voice else "off"
             await send({"type": "telemetry", "data": data})
             await asyncio.sleep(args.telemetry_every)
 
@@ -402,17 +405,46 @@ async def stream(ws, args, telemetry: Telemetry, camera: Camera, brain: Brain):
                 await send({"type": "frame", "jpeg": jpeg, "w": w, "h": h, "ts": time.time()})
             await asyncio.sleep(max(0.0, interval - (time.perf_counter() - started)))
 
-    async def handle_chat(msg: dict):
-        text = str(msg.get("text", ""))
+    async def set_face(expression: str):
+        apply_expression(expression)
+        await send({"type": "expression", "expression": expression})
+
+    async def say(text: str):
+        """Speak out loud when voice is on (never blocks the caller)."""
+        if voice:
+            await asyncio.to_thread(voice.speak, text)
+
+    async def answer_question(text: str, msg_id) -> tuple[str, str | None]:
+        """Shared by typed chat and spoken questions. Returns (reply, face changed to)."""
         expression = brain.detect_expression(text)
         if expression:
-            apply_expression(expression)
-            await send({"type": "expression", "expression": expression})
-            await send({"type": "chat_reply", "id": msg.get("id"),
-                        "text": f"Okay! Switching to my {expression} face."})
-            return
+            await set_face(expression)
+            reply = f"Okay! Switching to my {expression} face."
+            await send({"type": "chat_reply", "id": msg_id, "text": reply})
+            return reply, expression
         reply, is_error = await asyncio.to_thread(brain.answer, text, telemetry.last, camera)
-        await send({"type": "chat_reply", "id": msg.get("id"), "text": reply, "error": is_error})
+        await send({"type": "chat_reply", "id": msg_id, "text": reply, "error": is_error})
+        return reply, None
+
+    async def handle_chat(msg: dict):
+        reply, _ = await answer_question(str(msg.get("text", "")), msg.get("id"))
+        asyncio.create_task(say(reply))  # typed questions are answered out loud too
+
+    async def voice_loop():
+        """Listen for spoken questions; answer on the dashboard and out loud."""
+        while True:
+            text = await asyncio.to_thread(voice.listen)
+            if not text:
+                continue
+            print(f"[voice] Heard: {text}")
+            msg_id = f"voice-{int(time.time() * 1000)}"
+            await send({"type": "voice_question", "text": text, "id": msg_id})
+            if not brain.detect_expression(text):
+                await set_face("processing")  # thinking face while the brain works
+            reply, changed_to = await answer_question(text, msg_id)
+            await say(reply)
+            if not changed_to:
+                await set_face("neutral")
 
     async def command_loop():
         async for raw in ws:
@@ -437,11 +469,14 @@ async def stream(ws, args, telemetry: Telemetry, camera: Camera, brain: Brain):
         "camera": camera.source,
         "brain": brain.status,
         "brain_model": BRAIN_MODEL,
+        "voice": f"on ({voice.mouth})" if voice else "off",
         "agent": "robot_agent.py",
     }})
     tasks = [telemetry_loop(), command_loop()]
     if camera.available:
         tasks.append(camera_loop())
+    if voice:
+        tasks.append(voice_loop())
     await asyncio.gather(*tasks)
 
 
@@ -451,8 +486,17 @@ async def run(args):
     camera = Camera(-1 if args.no_camera else args.camera, args.width, args.quality, args.simulate)
     brain = Brain(args.name)
     await asyncio.to_thread(brain.refresh)
+    voice = None
+    if args.voice:
+        from voice import Voice  # robot/voice.py; loads Whisper (first run downloads it)
+        print("[voice] Loading speech recognition...")
+        voice = await asyncio.to_thread(Voice, args.whisper_model, wake_word=args.wake_word)
+        print("[voice] Calibrating: stay quiet for 2 seconds...")
+        level = await asyncio.to_thread(voice.calibrate)
+        wake = f" after '{args.wake_word}'" if args.wake_word else ""
+        print(f"[voice] Ready (mouth: {voice.mouth}, noise level {level:.3f}). Ask me anything{wake}.")
     print(f"[agent] Camera: {camera.source} | GPU: {'yes' if _NVIDIA_SMI else 'no'} | "
-          f"Brain: {brain.status} | server: {args.server}")
+          f"Brain: {brain.status} | Voice: {voice.mouth if voice else 'off'} | server: {args.server}")
 
     backoff = 1
     try:
@@ -462,7 +506,7 @@ async def run(args):
                                               ping_timeout=20) as ws:
                     print("[agent] Connected to the cloud. Streaming...")
                     backoff = 1
-                    await stream(ws, args, telemetry, camera, brain)
+                    await stream(ws, args, telemetry, camera, brain, voice)
             except websockets.exceptions.ConnectionClosed as e:
                 if e.rcvd and e.rcvd.code == CLOSE_UNAUTHORIZED:
                     sys.exit("[agent] Cloud rejected the robot token. Check --token / EMO_ROBOT_TOKEN.")
@@ -490,6 +534,12 @@ def main():
     p.add_argument("--telemetry-every", type=float, default=2.0, help="seconds between telemetry")
     p.add_argument("--simulate", action="store_true",
                    help="use a test pattern if no camera, and fake battery if none")
+    p.add_argument("--voice", action="store_true",
+                   help="listen on the microphone and answer out loud (robot/voice.py)")
+    p.add_argument("--wake-word", default=None,
+                   help="only answer questions that contain this word, e.g. emo")
+    p.add_argument("--whisper-model", default="base.en",
+                   help="speech recognition model (tiny.en is faster, small.en more accurate)")
     args = p.parse_args()
     try:
         asyncio.run(run(args))

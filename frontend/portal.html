@@ -833,6 +833,7 @@
         ["Camera", online ? camLabel(t.camera || r.info.camera) : "—"],
         ["AI brain", brain ? `${brain === "online" ? "Online" : "Offline"} · ${r.info.brain_model || "—"}` : "—"],
         ["GPU", t.gpu_name || "—"],
+        ["Voice", online ? (t.voice || r.info.voice || "off") : "—"],
         ["Battery", t.battery != null ? `${t.battery}%${t.charging ? " · charging" : ""}` : "—"],
         ["Device uptime", t.uptime_s != null ? fmtDuration(t.uptime_s) : "—"],
       ];
