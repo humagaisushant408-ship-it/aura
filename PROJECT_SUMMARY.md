@@ -22,6 +22,7 @@ robot/
                    local Ollama brain (llama3.2:3b; qwen3-vl:4b for "what do you see?"), applies
                    expression/move commands (hooks ready for the ESP32 board).
   imu.py           Voice assistant: Whisper (ears), Piper (mouth), Ollama LLM + VLM (brain/eyes), ChromaDB memory.
+  start_robot.ps1  Starts robot_agent.py against the Azure cloud (token from .env.cloud; -Voice for speech).
   voice.py         The agent's voice: Whisper hears a question, Piper says the answer out loud.
   webcam.py        InsightFace face recognition from the webcam.
   requirements.txt Robot-side Python packages (opencv, psutil, websockets, ollama, torch, whisper, ...).
