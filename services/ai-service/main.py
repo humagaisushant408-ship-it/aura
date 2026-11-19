@@ -3,8 +3,8 @@ EMO Robot — AI Service (microservice)
 -------------------------------------
 Owns multilingual translation (English / Nepali / Korean) and other AI tasks.
 
-Decomposed from backend/ai_engine/translator.py.
-Runs as an independent container. No imports from the old monolith.
+Split out of the old single-server backend (since removed).
+Runs as an independent container.
 
 Endpoints:
     GET  /health

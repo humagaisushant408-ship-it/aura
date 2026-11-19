@@ -1,6 +1,6 @@
 # 🤖 EMO Companion Robot - Project Overview & Demo Guide
 
-The repo holds two separate parts:
+The repo holds two software parts, plus the robot's body design in `hardware/`:
 
 1. **Web platform** (`services/` + `frontend/`): login, dashboard, translation, robot expressions. Runs as 6 Docker containers.
 2. **Robot side** (`robot/`): runs on the robot itself. `robot_agent.py` links the robot to the cloud (camera, sensors, chat, commands); `imu.py` is the standalone voice assistant.
@@ -22,9 +22,13 @@ robot/
                    local Ollama brain (llama3.2:3b; qwen3-vl:4b for "what do you see?"), applies
                    expression/move commands (hooks ready for the ESP32 board).
   imu.py           Voice assistant: Whisper (ears), Piper (mouth), Ollama LLM + VLM (brain/eyes), ChromaDB memory.
-  recognition.py   InsightFace face recognition from image files.
+  voice.py         The agent's voice: Whisper hears a question, Piper says the answer out loud.
   webcam.py        InsightFace face recognition from the webcam.
   requirements.txt Robot-side Python packages (opencv, psutil, websockets, ollama, torch, whisper, ...).
+hardware/
+  shopping_list.md Coupang links for every electronic part.
+  body/            3D-printable body: make_parts.py builds the STLs, assemble.py checks the fit,
+                   package.py makes EMO_robot_body_print.zip for the print shop. README.md = print guide.
 deploy/nginx/
   nginx.conf       The proxy: ports 80 + 443, WebSockets for /ws and /ws/robot, everything else to the gateway.
   make_dev_cert.py Makes a self-signed certificate for local https (certs/ is git-ignored).
