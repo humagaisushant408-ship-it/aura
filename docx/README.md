@@ -22,10 +22,17 @@
 | SRS online (always the newest): https://claude.ai/artifact/GoxnQW7Qax3QMNWovZFUHC | The live version of the SRS and study guide; the .docx files here are copies from 20 Nov 2026 |
 | 3D assembly guide online: https://claude.ai/artifact/B7HCgKmBCuhPZSzemWfFLC | Rotate the finished robot, 10 assembly steps, every screw |
 
-## Presentation
+## Presentations
 
 | File | What it is |
 |---|---|
-| `EMO_Presentation.pdf` | The 20-slide project presentation as a PDF, for printing or sending |
-| `EMO_Presentation.html` | The same presentation as one file: open it in any browser; ← → to move, F for full screen |
-| Online, editable: https://claude.ai/artifact/P83xSfwvYat6Ysatn6BzyT | The original deck, with speaker notes; Share › Export gives PowerPoint |
+| `EMO_Team_Presentation.pdf` | "How We Built EMO", 18 slides: each member presents the part they built. PDF for printing or sending |
+| `EMO_Team_Presentation.html` | The same deck as one file: open it in any browser; ← → to move, F for full screen |
+| `EMO_Presentation_Guide.docx` | Speaker guide for the team deck: who presents each slide, what to say, facts to know, likely questions |
+| `EMO_Presentation.pdf` | The 17-slide project overview (monolith to microservices, diagrams, features, status) as a PDF |
+| `EMO_Presentation.html` | The same overview as one browser file |
+| Team deck online: https://claude.ai/artifact/KVgEmHFs5Vx3MWS91y19NJ | Editable team deck with speaker notes; Share › Export gives PowerPoint |
+| Overview deck online: https://claude.ai/artifact/P83xSfwvYat6Ysatn6BzyT | Editable overview deck with speaker notes |
+| Presentation guide online: https://claude.ai/artifact/DNrHZoTq9BqdZmqo2FUd5T | The live speaker guide; the .docx is a copy from 20 Nov 2026 |
+
+The work division (RACI) is explained in section 11 of the study guide, not on the slides.
