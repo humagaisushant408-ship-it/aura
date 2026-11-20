@@ -31,6 +31,9 @@ SERVO_SCREW_SPACING = 27.8  # distance between the two tab screw holes
 SERVO_SHAFT_OFFSET = 5.5    # shaft centre to body centre, along the length
 SERVO_TOP_ABOVE_TABS = 6.7  # gear housing height above the tabs
 FIT = 0.4             # extra room around the servo body (0.3-0.5 for most printers)
+ANKLE_DROP = 22.0     # ankle shaft height above the top of the foot: room for the foot to tilt
+LEG_BEVEL = 4.0       # 45-degree bevel on the leg's bottom side edges, also for foot tilt
+MOUNT_HUB = 22.0      # tilt shaft distance below the head: room for the head to nod up
 
 HORN_HUB_D = 7.5      # clearance for the horn's centre hub
 HORN_HOLES = (8.0, 11.5)  # horn screw holes, distance from the centre
@@ -214,9 +217,9 @@ def head_mount():
     Print as modelled: plate on the bed, arm standing up."""
     plate = box(20, 34, PLATE, 0, 0, 0)
     plate = plate - cyl(SCREW_CLEAR_D, 10, 0, -10, -1) - cyl(SCREW_CLEAR_D, 10, 0, 10, -1)
-    arm = box(3.0, 24, 30, 10 - 1.5, 0, 0)
+    arm = box(3.0, 24, MOUNT_HUB + 14, 10 - 1.5, 0, 0)
     # Hub + horn holes go through the arm (along x), arm pointing up from the hub.
-    hub_z = 16.0
+    hub_z = MOUNT_HUB
     arm = arm - hole_x(HORN_HUB_D, 10, 0, hub_z, 4)
     for r in HORN_HOLES:
         arm = arm - hole_x(HORN_PILOT_D, 10, 0, hub_z + r, 4)
@@ -312,6 +315,10 @@ def leg():
     Print standing up as modelled. Print two."""
     x, y, z = 28.0, 28.0, 34.0   # 28 wide so the outer horn holes stay inside the walls
     lg = rounded(x, y, z, 4.0)   # soft vertical edges
+    # Bevel the bottom side edges (front view) so the foot can tilt; 45 degrees prints fine.
+    b = LEG_BEVEL
+    front = CrossSection([[(-x / 2, b), (-x / 2 + b, 0), (x / 2 - b, 0), (x / 2, b), (x / 2, z + 1), (-x / 2, z + 1)]])
+    lg = lg ^ Manifold.extrude(front, y + 2).rotate((90, 0, 0)).translate((0, y / 2 + 1, 0))
     pocket_cz = z / 2                                           # ankle shaft ends up 5.5 mm lower
     pocket = Manifold.cube((SERVO_W + FIT, SERVO_BELOW_TABS + 0.4, SERVO_L + FIT)).translate(
         (-(SERVO_W + FIT) / 2, -y / 2 - 0.01, pocket_cz - (SERVO_L + FIT) / 2))
@@ -331,10 +338,11 @@ def foot():
     x, y = 34.0, 52.0
     ft = soft_solid(CrossSection.square((x - 20, y - 20), True).offset(10.0, JoinType.Round, 2.0, SEG), 4.0, r_top=1.5)
     tab_y = -y / 2 + 1.5                                        # tab near the front edge
-    # Tab with a rounded top, tall enough (32) for the outer horn hole.
-    top = [Manifold.cylinder(3.0, 6.0, 6.0, SEG).rotate((-90, 0, 0)).translate((sx * 4.0, tab_y - 1.5, 26.0)) for sx in (-1, 1)]
+    # Tab with a rounded top, tall enough for the outer horn hole.
+    tab_h = 4.0 + ANKLE_DROP + HORN_HOLES[1] + 4.5           # reaches past the outer horn hole
+    top = [Manifold.cylinder(3.0, 6.0, 6.0, SEG).rotate((-90, 0, 0)).translate((sx * 4.0, tab_y - 1.5, tab_h - 6.0)) for sx in (-1, 1)]
     tab = Manifold.batch_hull([box(20.0, 3.0, 10.0, 0, tab_y, 0)] + top)
-    hub_z = 4.0 + 12.5                                          # ankle shaft height above the foot
+    hub_z = 4.0 + ANKLE_DROP                                    # ankle shaft height above the sole
     tab = tab - hole_y(HORN_HUB_D, 10, 0, hub_z, tab_y - 5)
     for r in HORN_HOLES:
         tab = tab - hole_y(HORN_PILOT_D, 10, 0, hub_z + r, tab_y - 5)

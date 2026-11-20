@@ -26,10 +26,10 @@ robot/
   voice.py         The agent's voice: Whisper hears a question, Piper says the answer out loud.
   webcam.py        InsightFace face recognition from the webcam.
   requirements.txt Robot-side Python packages (opencv, psutil, websockets, ollama, torch, whisper, ...).
-3D_PRINTING1/      Give this folder to the 3D printing person: print file (.3mf), STLs,
-                   PRINT_GUIDE.pdf and a picture of every piece (7 servo parts).
+3D_PRINTING1/      Give this folder to the 3D printing person: all 11 pieces as two print-bed
+                   files (.3mf), STLs, PRINT_GUIDE.pdf and a picture of every piece.
 tools/3d_body/     Body design code: make_parts.py builds the parts, assemble.py checks the fit
-                   (servos, screws, electronics), package.py makes 3D_PRINTING1 / 3D_PRINTING2.
+                   (servos, screws, electronics), package.py makes 3D_PRINTING1.
                    README.md = assembly guide.
 shopping_list.md   Coupang links for every electronic part.
 deploy/nginx/

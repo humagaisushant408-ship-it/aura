@@ -19,7 +19,7 @@ import os
 import sys
 
 import numpy as np
-from manifold3d import Manifold
+from manifold3d import Manifold, OpType
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -42,7 +42,7 @@ ANKLE_Z0 = LEG_FRONT_Z + TAB_T                # tab top face, servo tabs on the 
 ANKLE_Y = LEG_Y + 34.0 / 2 - mp.SERVO_SHAFT_OFFSET
 ANKLE_HORN_Z = ANKLE_Z0 + HORN_FACE
 FOOT_Z = ANKLE_HORN_Z - 23.0                  # foot tab's back face (model y = -23) on the horn
-FOOT_Y = ANKLE_Y - (4.0 + 12.5)               # foot hub is 16.5 above the sole
+FOOT_Y = ANKLE_Y - (4.0 + mp.ANKLE_DROP)       # foot hub height above the sole
 
 PAN_Y = BODY_H / 2 - mp.WALL                  # tabs under the top wall, gears through it
 PAN_Z = (BODY_D + mp.PLATE) / 2
@@ -56,7 +56,7 @@ TILT_Y = YOKE_T[1] + 1.0                      # yoke pocket is shifted 1 mm
 TILT_Z = PAN_Z + mp.SERVO_SHAFT_OFFSET
 TILT_HORN_X = TILT_X0 + HORN_FACE
 
-MOUNT_T = (TILT_HORN_X - 7.0, TILT_Y + 16.0, TILT_Z)   # arm inner face on the horn, hub on the shaft
+MOUNT_T = (TILT_HORN_X - 7.0, TILT_Y + mp.MOUNT_HUB, TILT_Z)   # arm inner face on the horn, hub on the shaft
 HEAD_T = (MOUNT_T[0] - 14.0, MOUNT_T[1] + mp.HEAD_H / 2, MOUNT_T[2] - 30.0)
 
 # ------------------------------ electronics -------------------------------
@@ -212,6 +212,48 @@ def check_overlaps(items):
     return clashes
 
 
+def turn(m: Manifold, point, axis, deg) -> Manifold:
+    """Rotate a solid by deg around the line through point along axis."""
+    k = np.asarray(axis, float) / np.linalg.norm(axis)
+    t = np.radians(deg)
+    K = np.array([[0, -k[2], k[1]], [k[2], 0, -k[0]], [-k[1], k[0], 0]])
+    R = np.eye(3) * np.cos(t) + np.sin(t) * K + (1 - np.cos(t)) * np.outer(k, k)
+    p = np.asarray(point, float)
+    return m.transform(np.c_[R, p - R @ p])
+
+
+HEAD_GROUP = ["head_shell", "face_plate", "head_mount"] + [e[0] for e in HEAD_ELEC]
+JOINTS = [
+    # name, parts that move, the joint's own horn (turns on its shaft), axis point, axis
+    ("Neck tilt (nod)", HEAD_GROUP, "horn_tilt", (TILT_X0, TILT_Y, TILT_Z), X),
+    ("Neck pan (turn)", HEAD_GROUP + ["neck_yoke", "servo_tilt", "horn_tilt"], "horn_pan", (0, PAN_Y, PAN_Z), Y),
+    ("Left hip", ["leg_L", "servo_ankle_L", "horn_ankle_L", "foot_L"], "horn_hip_L", (HIP_X, HIP_Y, MID_Z), Y),
+    ("Right hip", ["leg_R", "servo_ankle_R", "horn_ankle_R", "foot_R"], "horn_hip_R", (-HIP_X, HIP_Y, MID_Z), Y),
+    ("Left ankle", ["foot_L"], "horn_ankle_L", (HIP_X, ANKLE_Y, ANKLE_Z0), Z),
+    ("Right ankle", ["foot_R"], "horn_ankle_R", (-HIP_X, ANKLE_Y, ANKLE_Z0), Z),
+]
+
+
+def motion_check(items, step=5, limit=90):
+    """How far each joint can turn each way before something hits (servos reach 90 each way)."""
+    solids = {it[0]: it[3] for it in items}
+    results = []
+    for name, moving, horn, point, axis in JOINTS:
+        fixed = Manifold.batch_boolean([m for k, m in solids.items() if k not in moving and k != horn],
+                                       OpType.Add)
+        mov = Manifold.batch_boolean([solids[k] for k in moving], OpType.Add)
+        free = []
+        for sign in (1, -1):
+            ok = 0
+            for a in range(step, limit + 1, step):
+                if (turn(mov, point, axis, sign * a) ^ fixed).volume() > 1.0:
+                    break
+                ok = a
+            free.append(ok)
+        results.append((name, free[0], free[1]))
+    return results
+
+
 def draw(items, path):
     import matplotlib
     matplotlib.use("Agg")
@@ -273,6 +315,7 @@ def export(items, screws, path):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--json")
+    ap.add_argument("--motion", action="store_true", help="also test how far each joint can turn")
     a = ap.parse_args()
     items, screws = build()
     allv = np.vstack([arrays(it[3])[0] for it in items])
@@ -283,6 +326,10 @@ def main():
     for a_, b_, v in clashes:
         print(f"  CLASH {a_} <-> {b_}: {v:.1f} mm3")
     print("no clashes" if not clashes else f"{len(clashes)} clashes")
+    if a.motion:
+        print("joint movement (degrees each way before something hits; servos turn 90 each way):")
+        for name, plus, minus in motion_check(items):
+            print(f"  {name:18s} +{plus:3d} / -{minus:3d}")
     draw(items, os.path.join(HERE, "assembly.png"))
     print("drawing:", os.path.join(HERE, "assembly.png"))
     if a.json:

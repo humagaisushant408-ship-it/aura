@@ -1,44 +1,46 @@
 # EMO robot body: design code and assembly guide
 
-The STL files in `stl/` are ready for any slicer (Cura, PrusaSlicer, Bambu Studio).
-Each part is already in the right position for printing: flat side down.
+**What to give the 3D printing person:** the folder `3D_PRINTING1/` at the top of
+the project. It holds all 11 pieces as two print-bed files: bed 1 (servo parts) and
+bed 2 (head and body shells), each opening in Bambu Studio, PrusaSlicer, OrcaSlicer
+and Cura. It also holds the same parts as STL files, `PRINT_GUIDE.pdf` for the
+printer, and `parts_picture.png`.
 
-> **Not test-printed yet. Print in two rounds:**
->
-> 1. **Now: the servo parts** (03 head mount, 04 neck yoke, 07 floor plate, 08 leg ×2,
->    09 foot ×2). They only depend on the MG90S servo, whose sizes come from its
->    datasheet. Print one leg first and check that a servo slides in and its screw
->    holes line up. If it is too tight or loose, change `FIT` at the top of
->    `make_parts.py`, run it again, and print the rest.
-> 2. **After the electronics arrive: the shells** (01 face plate, 02 head shell,
->    05 body front, 06 body shell). `assemble.py` checks that every board fits inside,
->    but it uses typical sizes from the product listings. Measure the real boards
->    with a ruler, correct the sizes in `HEAD_ELEC` / `BODY_ELEC` in `assemble.py`,
->    run it again, and print once it reports no clashes.
+> **Not test-printed yet.**
+> - Ask for **one leg first** and check that a servo slides in and its screw holes
+>   line up. If it is too tight or loose, change `FIT` at the top of `make_parts.py`,
+>   run the commands at the bottom of this page, and print the rest.
+> - **The shells use typical board sizes** from the product listings, with 1–2 mm of
+>   room around each board. `assemble.py` checks that they all fit. If a real board
+>   turns out bigger, put its size in `HEAD_ELEC` / `BODY_ELEC` in `assemble.py`
+>   and run it again: it tells you whether it still fits.
 
-## What to print
+## Joint movement
 
-**What to give the 3D printing person:** one folder at the top of the project.
+`python tools/3d_body/assemble.py --motion` turns every joint until something hits:
 
-- **`3D_PRINTING1/`:** now. The 7 servo pieces on one 220 × 220 bed.
-- **`3D_PRINTING2/`:** the 4 shells, after you've measured the electronics. Make it
-  with `python tools/3d_body/package.py 2`.
+| Joint | Free movement |
+|---|---|
+| Neck pan (turn) | 90° each way |
+| Neck tilt (nod) | 85° down, 30° up |
+| Hips | 90° outward, 30° inward |
+| Ankles | 90° outward, 40° inward |
 
-Each folder has the `.3mf` print file (pieces already laid out, coloured and named;
-opens in Bambu Studio, PrusaSlicer, OrcaSlicer and Cura), the same parts as STL
-files, `PRINT_GUIDE.pdf` for the printer, and `parts_picture.png`.
+A walking gait needs about 20–30° at the hips and ankles.
+
+## What each piece is
 
 | File | Print | Colour | Size (mm) | Lay it on the bed | Settings | Notes |
 |---|---|---|---|---|---|---|
 | `01_face_plate.stl` | 1 | **Black** | 92 × 80 × 4 | As is: **face up**, flat back on the bed | 2 walls, 20% infill | Screen frame, camera ring, sunk screw heads; square camera pocket in the back |
 | `02_head_shell.stl` | 1 | White | 92 × 80 × 47 | As is (back down, open side up) | 2 walls, 15% infill | Thin 1.2 mm spot in the top for the touch sensor |
-| `03_head_mount.stl` | 1 | Grey | 20 × 34 × 30 | As is (plate down) | 3 walls, 30% infill | Bolts under the head; tilt horn screws to the arm |
+| `03_head_mount.stl` | 1 | Grey | 20 × 34 × 36 | As is (plate down) | 3 walls, 30% infill | Bolts under the head; tilt horn screws to the arm |
 | `04_neck_yoke.stl` | 1 | Grey | 19 × 35 × 18 | As is (pocket up) | 3 walls, 30% infill | Holds the tilt servo; side face sits on the pan horn |
 | `05_body_front.stl` | 1 | White | 90 × 76 × 4 | As is: **face up**, flat back on the bed | 2 walls, 20% infill | Speaker grille with a ring around it |
 | `06_body_shell.stl` | 1 | White | 90 × 76 × 57 | As is (back down, open side up) | 2 walls, 15% infill | Pan servo slot on top; USB-C and switch holes in the back |
 | `07_floor_plate.stl` | 1 | White | 90 × 57 × 3 | As is | 3 walls, 30% infill | Two hip servo slots |
-| `08_leg.stl` | **2** | Orange | 28 × 28 × 34 | As is (standing up) | 3 walls, 30% infill | Ankle servo pocket in front; hip horn mount on top |
-| `09_foot.stl` | **2** | Orange | 34 × 52 × 32 | As is (plate down) | 3 walls, 30% infill | Glue rubber pads underneath |
+| `08_leg.stl` | **2** | Orange | 28 × 28 × 34 | As is (standing up) | 3 walls, 30% infill | Ankle servo pocket in front; hip horn mount on top; bevelled bottom edges |
+| `09_foot.stl` | **2** | Orange | 34 × 52 × 42 | As is (plate down) | 3 walls, 30% infill | Glue rubber pads underneath |
 
 **For every part:** PLA, 0.2 mm layers, no supports (the rounded edges are shaped to
 print without them, and holes in walls bridge fine). Use a brim only if your printer
@@ -111,7 +113,9 @@ Version 2 changed the look only; every servo, horn and screw position is the sam
 The head is bigger (92 × 80) with softer corners, the body has round shoulders, the
 back edges of the head and body are rounded, the front plates have rounded edges and
 sunk screw heads, and the legs and feet are rounded. The finished robot is
-**241 mm tall, 92 mm wide and 61 mm deep**.
+**256 mm tall, 92 mm wide and 61 mm deep**. The ankle sits 22 mm above the foot, the leg's
+bottom side edges are bevelled, and the head sits 22 mm above the tilt shaft, so the
+feet can tilt and the head can nod.
 
 ## Changing a part
 
@@ -123,6 +127,6 @@ pip install manifold3d trimesh matplotlib
 python tools/3d_body/make_parts.py     # rebuilds every part (working files in build/)
 python tools/3d_body/preview.py        # checks them and redraws preview.png
 python tools/3d_body/assemble.py       # checks everything fits together, redraws assembly.png
-python tools/3d_body/package.py 1      # remakes 3D_PRINTING1/ (servo parts)
-python tools/3d_body/package.py 2      # makes 3D_PRINTING2/ (shells), after measuring
+python tools/3d_body/assemble.py --motion   # also checks every joint can move
+python tools/3d_body/package.py        # remakes 3D_PRINTING1/
 ```

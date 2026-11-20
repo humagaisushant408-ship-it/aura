@@ -1,16 +1,17 @@
 """
-Make the folder to give the 3D printing person.
+Make 3D_PRINTING1/: the one folder to give the 3D printing person.
 
     python tools/3d_body/make_parts.py      # first: builds the parts (build/stl/)
-    python tools/3d_body/package.py 1       # -> 3D_PRINTING1/  (print now)
-    python tools/3d_body/package.py 2       # -> 3D_PRINTING2/  (after measuring the electronics)
+    python tools/3d_body/package.py
 
-Each folder holds only what the printer needs:
-  EMO_3D_PRINTINGn.3mf   every piece already laid out on one 220 x 220 bed, coloured and named
-                         (opens in Bambu Studio, PrusaSlicer, OrcaSlicer, Cura)
-  STL/                   the same parts as separate STL files
-  PRINT_GUIDE.pdf        what to print, how many, colour and settings
-  parts_picture.png      picture of every piece with its name
+3D_PRINTING1/ holds all 11 pieces and only what the printer needs:
+  EMO_bed1_servo_parts.3mf   7 pieces on one 220 x 220 bed: 2 legs, 2 feet, floor plate,
+                             neck yoke, head mount
+  EMO_bed2_shells.3mf        4 pieces on one bed: head shell, face plate, body shell, body front
+                             (.3mf opens in Bambu Studio, PrusaSlicer, OrcaSlicer, Cura)
+  STL/                       the same 9 parts as separate STL files
+  PRINT_GUIDE.pdf            what to print, how many, colour and settings, with pictures
+  parts_picture.png          picture of every piece with its name
 """
 import os
 import shutil
@@ -39,24 +40,24 @@ COLOURS = {  # name -> RGBA hex for the slicer preview
 
 # (file, nice name, colour, settings, bed position of each copy (x, y mm) on a 220 x 220 bed)
 STRONG = "3 walls, 30% infill"
-ROUNDS = {
-    1: dict(title="Servo parts (legs, feet, floor, neck)", parts=[
+BEDS = [
+    ("EMO_bed1_servo_parts.3mf", "Bed 1: servo parts", [
         ("07_floor_plate", "Floor plate", "White PLA", STRONG, [(50, 35)]),
         ("03_head_mount", "Head mount bracket", "Grey PLA", STRONG, [(115, 25)]),
         ("04_neck_yoke", "Neck yoke", "Grey PLA", STRONG, [(145, 25)]),
         ("08_leg", "Leg", "Orange PLA", STRONG, [(185, 25), (185, 60)]),
         ("09_foot", "Foot", "Orange PLA", STRONG, [(30, 110), (75, 110)]),
-    ], first="Print ONE leg first. Push an MG90S servo into its front pocket: it should slide in "
-             "and its two screw holes should line up. If it is too tight or too loose, stop and "
-             "tell the EMO team before printing the rest."),
-    2: dict(title="Shells (head and body)", parts=[
+    ]),
+    ("EMO_bed2_shells.3mf", "Bed 2: head and body shells", [
         ("02_head_shell", "Head shell", "White PLA", "2 walls, 15% infill", [(52, 48)]),
         ("06_body_shell", "Body shell", "White PLA", "2 walls, 15% infill", [(158, 46)]),
         ("05_body_front", "Body front", "White PLA", "2 walls, 20% infill", [(52, 136)]),
         ("01_face_plate", "Face plate", "Black PLA", "2 walls, 20% infill", [(158, 140)]),
-    ], first="Face plate and body front print FACE UP (flat back on the bed); the file already "
-             "has them that way. Keep every piece the way the file places it."),
-}
+    ]),
+]
+FIRST = ("Print ONE leg first. Push an MG90S servo into its front pocket: it should slide in and "
+         "its two screw holes should line up. If it is too tight or too loose, stop and tell the EMO "
+         "team before printing the rest.")
 
 
 def placed(name):
@@ -148,66 +149,72 @@ def write_picture(parts, path, title):
     plt.close(fig)
 
 
-def write_guide(parts, path, folder, title, first):
-    count = sum(len(s) for *_, s in parts)
+def write_guide(path, folder):
+    import textwrap
+    total = sum(len(sp) for _, _, parts in BEDS for *_, sp in parts)
     with PdfPages(path) as pdf:
         fig = plt.figure(figsize=(8.27, 11.69))   # A4
         fig.text(0.07, 0.95, f"EMO robot: {folder}", fontsize=20, fontweight="bold")
-        fig.text(0.07, 0.925, f"{title}. {count} pieces, all on one 220 x 220 mm bed.", fontsize=11)
-        rows = [["Piece", "How many", "Colour", "Size (mm)", "Settings"]]
-        for name, nice, colour, settings, spots in parts:
-            e = placed(name).extents
-            rows.append([f"{nice}\n({name}.stl)", str(len(spots)), colour.replace(" PLA", ""),
-                         f"{e[0]:.0f} x {e[1]:.0f} x {e[2]:.0f}", settings])
-        tab_h = 0.034 * len(rows)
-        tab = fig.add_axes((0.07, 0.90 - tab_h, 0.86, tab_h)); tab.axis("off")
-        t = tab.table(cellText=rows[1:], colLabels=rows[0], loc="upper left", cellLoc="left",
-                      colWidths=[0.30, 0.12, 0.13, 0.17, 0.28])
-        t.auto_set_font_size(False); t.set_fontsize(9); t.scale(1, 2.1)
-        for (r, _), cell in t.get_celld().items():
-            if r == 0:
-                cell.set_text_props(fontweight="bold"); cell.set_facecolor("#e8ebe9")
+        fig.text(0.07, 0.925, f"{total} pieces in total, on two print beds (220 x 220 mm). "
+                              "Print bed 1 first, then bed 2.", fontsize=11)
+        top = 0.89
+        for fname, bed_title, parts in BEDS:
+            fig.text(0.07, top, f"{bed_title}  (file: {fname})", fontsize=12, fontweight="bold")
+            rows = [["Piece", "How many", "Colour", "Size (mm)", "Settings"]]
+            for name, nice, colour, settings, spots in parts:
+                e = placed(name).extents
+                rows.append([f"{nice}" + chr(10) + f"({name}.stl)", str(len(spots)), colour.replace(" PLA", ""),
+                             f"{e[0]:.0f} x {e[1]:.0f} x {e[2]:.0f}", settings])
+            tab_h = 0.034 * len(rows)
+            tab = fig.add_axes((0.07, top - 0.012 - tab_h, 0.86, tab_h)); tab.axis("off")
+            t = tab.table(cellText=rows[1:], colLabels=rows[0], loc="upper left", cellLoc="left",
+                          colWidths=[0.30, 0.12, 0.13, 0.17, 0.28])
+            t.auto_set_font_size(False); t.set_fontsize(9); t.scale(1, 2.1)
+            for (r, _), cell in t.get_celld().items():
+                if r == 0:
+                    cell.set_text_props(fontweight="bold"); cell.set_facecolor("#e8ebe9")
+            top -= tab_h + 0.06
         notes = [
-            ("File to print", f"EMO_{folder}.3mf has every piece already laid out on one bed, coloured and "
-                              "named. It opens in Bambu Studio, PrusaSlicer, OrcaSlicer and Cura. If a piece "
-                              "shows off the bed, press Arrange. The STL folder has the same parts separately."),
-            ("For every piece", "PLA, 0.2 mm layers, NO supports. Print each piece the way the file places it "
-                                "(flat side down). Brim only if your printer needs it."),
-            ("Before printing everything", first),
+            ("Files", "Each .3mf file is one print bed, with the pieces already laid out, coloured and named. "
+                      "It opens in Bambu Studio, PrusaSlicer, OrcaSlicer and Cura. If a piece shows off the "
+                      "bed, press Arrange. The STL folder has the same parts separately."),
+            ("For every piece", "PLA, 0.2 mm layers, NO supports. Print each piece the way the file places it. "
+                                "The face plate and body front print FACE UP (flat back on the bed). Brim only "
+                                "if your printer needs it."),
+            ("Before printing everything", FIRST),
             ("Colours", "The colours give the robot its look. If you have only one colour, print everything "
                         "in it; it works the same."),
         ]
-        y = 0.90 - tab_h - 0.06
+        y = top + 0.01
         for head, body in notes:
             fig.text(0.07, y, head, fontsize=11, fontweight="bold")
-            import textwrap
             lines = textwrap.wrap(body, 92)
             for k, line in enumerate(lines):
-                fig.text(0.07, y - 0.022 * (k + 1), line, fontsize=10)
-            y -= 0.022 * (len(lines) + 1) + 0.012
+                fig.text(0.07, y - 0.021 * (k + 1), line, fontsize=10)
+            y -= 0.021 * (len(lines) + 1) + 0.01
         pdf.savefig(fig); plt.close(fig)
-
-        fig = plt.figure(figsize=(8.27, 11.69))
-        fig.text(0.07, 0.95, "What each piece looks like", fontsize=16, fontweight="bold")
-        draw_parts(parts, fig, (0.03, 0.30, 0.94, 0.62))
-        pdf.savefig(fig); plt.close(fig)
+        for fname, bed_title, parts in BEDS:
+            fig = plt.figure(figsize=(8.27, 11.69))
+            fig.text(0.07, 0.95, f"{bed_title}: what each piece looks like", fontsize=16, fontweight="bold")
+            draw_parts(parts, fig, (0.03, 0.30, 0.94, 0.62))
+            pdf.savefig(fig); plt.close(fig)
 
 
 def main():
-    rnd = int(sys.argv[1]) if len(sys.argv) > 1 else 1
-    spec = ROUNDS[rnd]
-    folder = f"3D_PRINTING{rnd}"
+    folder = "3D_PRINTING1"
     out = os.path.join(ROOT, folder)
     if os.path.isdir(out):
         shutil.rmtree(out)
     os.makedirs(os.path.join(out, "STL"))
-    title = f"{folder}: {spec['title']}"
-    write_3mf(os.path.join(out, f"EMO_{folder}.3mf"), spec["parts"], title)
-    for name, _, _, _, spots in spec["parts"]:
+    every = []
+    for fname, bed_title, parts in BEDS:
+        write_3mf(os.path.join(out, fname), parts, f"EMO robot, {bed_title}")
+        every += parts
+    for name, _, _, _, spots in every:
         suffix = f"_x{len(spots)}" if len(spots) > 1 else ""
         shutil.copy(os.path.join(STL, name + ".stl"), os.path.join(out, "STL", f"{name}{suffix}.stl"))
-    write_picture(spec["parts"], os.path.join(out, "parts_picture.png"), title)
-    write_guide(spec["parts"], os.path.join(out, "PRINT_GUIDE.pdf"), folder, spec["title"], spec["first"])
+    write_picture(sorted(every), os.path.join(out, "parts_picture.png"), "EMO robot: all 3D printed pieces")
+    write_guide(os.path.join(out, "PRINT_GUIDE.pdf"), folder)
     print("wrote", out)
     for root, _, files in os.walk(out):
         for f in sorted(files):
