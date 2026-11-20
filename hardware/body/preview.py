@@ -1,5 +1,5 @@
 """
-Check every STL in hardware/body/stl/ and draw a preview sheet.
+Check every STL in hardware/body/build/stl/ and draw a preview sheet.
 
     python hardware/body/preview.py
 
@@ -17,7 +17,7 @@ import trimesh
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-files = sorted(glob.glob(os.path.join(HERE, "stl", "*.stl")))
+files = sorted(glob.glob(os.path.join(HERE, "build", "stl", "*.stl")))
 
 fig = plt.figure(figsize=(16, 4.2 * len(files) / 2 + 1))
 light = np.array([0.4, -0.5, 0.75]) / np.linalg.norm([0.4, -0.5, 0.75])

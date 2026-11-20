@@ -1,7 +1,8 @@
 """
 EMO Robot — 3D-printable body parts (version 1)
 ------------------------------------------------
-Builds one STL file per part into hardware/body/stl/ and a preview picture.
+Builds one STL file per part into hardware/body/build/stl/ (working files).
+Run package.py afterwards to make the print zips in hardware/body/print/.
 
     pip install manifold3d trimesh matplotlib
     python hardware/body/make_parts.py
@@ -68,7 +69,7 @@ BODY_SCREWS = [(sx * 33.0, 27.0) for sx in (-1, 1)] + [(sx * 39.0, -32.0) for sx
 # ==========================================================================
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "stl")
+OUT = os.path.join(HERE, "build", "stl")   # working files; the print zips are in print/
 
 
 # ------------------------------ shape helpers ------------------------------

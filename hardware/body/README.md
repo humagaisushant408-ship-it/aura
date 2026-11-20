@@ -18,16 +18,16 @@ Each part is already in the right position for printing: flat side down.
 
 ## What to print
 
-**Easiest:** send the print shop one zip file.
+**What to give the print shop:** the files in the `print/` folder, one at a time.
 
-- **Round 1 (now):** `EMO_print_round1_servo_parts.zip`: the 7 servo pieces on one
-  220 × 220 bed.
-- **Everything:** `EMO_robot_body_print.zip`: all 11 pieces on two beds. Use it for the
-  shells after you have measured the electronics.
+- **`print/1_print_now_servo_parts.zip`:** now. 7 pieces on one 220 × 220 bed.
+- **`print/2_print_later_shells.zip`:** after you've measured the electronics.
+  4 pieces on one bed.
 
 Each zip has a `.3mf` file with the pieces already laid out, coloured and named. It
 opens in Bambu Studio, PrusaSlicer, OrcaSlicer and Cura. If the slicer shows pieces
-off the bed, press **Arrange**.
+off the bed, press **Arrange**. The zip also has the same parts as separate STL files
+and this guide.
 
 | File | Print | Colour | Size (mm) | Lay it on the bed | Settings | Notes |
 |---|---|---|---|---|---|---|
@@ -121,6 +121,8 @@ After measuring your parts:
 
 ```bash
 pip install manifold3d trimesh matplotlib
-python hardware/body/make_parts.py     # rebuilds every STL in stl/
+python hardware/body/make_parts.py     # rebuilds every part (working files in build/)
 python hardware/body/preview.py        # checks them and redraws preview.png
+python hardware/body/assemble.py       # checks everything fits together, redraws assembly.png
+python hardware/body/package.py        # remakes the two zips in print/
 ```

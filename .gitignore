@@ -8,3 +8,4 @@ deploy/nginx/certs/
 .env.cloud
 robot/voices/
 ~$*
+hardware/body/build/

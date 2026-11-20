@@ -1,18 +1,19 @@
 """
-Pack every print part into one file to send to the print shop.
+Make the two zip files to give the print shop.
 
+    python hardware/body/make_parts.py   # first: builds the parts (build/stl/)
     python hardware/body/package.py
 
-Writes two packages:
-  EMO_print_round1_servo_parts.zip  print now: the 7 parts that only depend on the servo,
-                                    all on one 220 x 220 bed
-  EMO_robot_body_print.zip          everything (print the shells after measuring the
-                                    electronics; see README.md)
-Each contains:
-  EMO_robot_body.3mf   all 11 pieces, already in print position, coloured and named
-                       (opens in Bambu Studio, PrusaSlicer, OrcaSlicer, Cura)
-  stl/                 the same parts as separate STL files
-  PRINT_GUIDE.md       settings, colours, screws and assembly order
+Writes hardware/body/print/:
+  1_print_now_servo_parts.zip   the 7 parts that only depend on the servo (2 legs,
+                                2 feet, floor plate, neck yoke, head mount), one bed
+  2_print_later_shells.zip      head shell, face plate, body shell, body front, one bed.
+                                Print after measuring the electronics (README.md).
+Each zip contains:
+  a .3mf file    the pieces already in print position, coloured and named
+                 (opens in Bambu Studio, PrusaSlicer, OrcaSlicer, Cura)
+  stl/           the same parts as separate STL files
+  PRINT_GUIDE.md settings, colours, screws and assembly order
 """
 import os
 import zipfile
@@ -22,9 +23,8 @@ import numpy as np
 import trimesh
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-STL = os.path.join(HERE, "stl")
-OUT = os.path.join(HERE, "EMO_robot_body_print.zip")
-OUT_ROUND1 = os.path.join(HERE, "EMO_print_round1_servo_parts.zip")
+STL = os.path.join(HERE, "build", "stl")
+PRINT = os.path.join(HERE, "print")
 
 COLOURS = {  # name -> RGBA hex for the slicer preview
     "White PLA": "#EEEEEAFF",
@@ -33,27 +33,19 @@ COLOURS = {  # name -> RGBA hex for the slicer preview
     "Grey PLA": "#6B747CFF",
 }
 
-# file, colour, copies, bed position of each copy (x, y in mm). Plate 1 is x 0-220,
-# plate 2 is x 240-460, both 220 x 220 (most printers' bed size).
-LAYOUT = [
-    ("02_head_shell", "White PLA", [(52, 48)]),
-    ("06_body_shell", "White PLA", [(158, 46)]),
-    ("05_body_front", "White PLA", [(52, 136)]),
-    ("07_floor_plate", "White PLA", [(158, 126)]),
-    ("03_head_mount", "Grey PLA", [(130, 190)]),
-    ("04_neck_yoke", "Grey PLA", [(170, 190)]),
-    ("01_face_plate", "Black PLA", [(292, 48)]),
-    ("08_leg", "Orange PLA", [(370, 30), (410, 30)]),
-    ("09_foot", "Orange PLA", [(275, 140), (320, 140)]),
-]
-
-# Round 1: only the parts that depend on the servo, on one bed.
-LAYOUT_ROUND1 = [
+# file, colour, bed position of each copy (x, y in mm) on a 220 x 220 bed.
+ROUND1 = [
     ("07_floor_plate", "White PLA", [(50, 35)]),
     ("03_head_mount", "Grey PLA", [(115, 25)]),
     ("04_neck_yoke", "Grey PLA", [(145, 25)]),
     ("08_leg", "Orange PLA", [(185, 25), (185, 60)]),
     ("09_foot", "Orange PLA", [(30, 110), (75, 110)]),
+]
+ROUND2 = [
+    ("02_head_shell", "White PLA", [(52, 48)]),
+    ("06_body_shell", "White PLA", [(158, 46)]),
+    ("05_body_front", "White PLA", [(52, 136)]),
+    ("01_face_plate", "Black PLA", [(158, 140)]),
 ]
 
 
@@ -116,8 +108,9 @@ def make_package(out, layout, tmf_name):
 
 
 def main():
-    make_package(OUT_ROUND1, LAYOUT_ROUND1, "EMO_round1_servo_parts.3mf")
-    make_package(OUT, LAYOUT, "EMO_robot_body.3mf")
+    os.makedirs(PRINT, exist_ok=True)
+    make_package(os.path.join(PRINT, "1_print_now_servo_parts.zip"), ROUND1, "EMO_servo_parts.3mf")
+    make_package(os.path.join(PRINT, "2_print_later_shells.zip"), ROUND2, "EMO_shells.3mf")
 
 
 if __name__ == "__main__":

@@ -29,7 +29,7 @@ robot/
 hardware/
   shopping_list.md Coupang links for every electronic part.
   body/            3D-printable body: make_parts.py builds the STLs, assemble.py checks the fit,
-                   package.py makes EMO_robot_body_print.zip for the print shop. README.md = print guide.
+                   package.py makes the two zips in body/print/ for the print shop. README.md = print guide.
 deploy/nginx/
   nginx.conf       The proxy: ports 80 + 443, WebSockets for /ws and /ws/robot, everything else to the gateway.
   make_dev_cert.py Makes a self-signed certificate for local https (certs/ is git-ignored).
