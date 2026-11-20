@@ -59,6 +59,34 @@ TILT_HORN_X = TILT_X0 + HORN_FACE
 MOUNT_T = (TILT_HORN_X - 7.0, TILT_Y + 16.0, TILT_Z)   # arm inner face on the horn, hub on the shaft
 HEAD_T = (MOUNT_T[0] - 14.0, MOUNT_T[1] + mp.HEAD_H / 2, MOUNT_T[2] - 30.0)
 
+# ------------------------------ electronics -------------------------------
+# Typical sizes from the product listings (W x H x D, mm), NOT measured from the real
+# parts yet: measure them when they arrive, correct these numbers and run this again.
+# Each box includes what sticks out of the board (pins, plugged-in jumper wires).
+# Head items: x, y from the head's centre, z from the outside of its back wall.
+HEAD_ELEC = [
+    ("lcd_module", "2.0\" screen module", (58, 35, 4.5), (0, mp.SCREEN_Y, mp.HEAD_D - 2.25)),
+    ("lcd_pins", "Screen pin header + plugs", (2.5, 20.3, 9), (27.5, mp.SCREEN_Y, mp.HEAD_D - 9)),
+    ("esp32", "ESP32-S3 CAM board", (28, 63.5, 6), (0, 1.75, 29)),
+    ("esp32_wires", "ESP32 pins + jumper plugs", (25, 58, 22), (0, 1.75, 15)),
+    ("cam_module", "OV2640 camera (in the face plate pocket)", (8.4, 8.4, 7), (0, mp.CAMERA_Y, mp.HEAD_D + mp.CAMERA_POCKET - 3.5)),
+    ("touch", "TTP223 touch sensor", (15, 3, 11), (0, mp.HEAD_H / 2 - mp.WALL - 1.5, 25)),
+    ("mic", "INMP441 microphone + pins", (14, 14, 11), (24, 18, 7.5)),
+]
+BODY_ELEC = [  # robot coordinates
+    ("battery", "2 x 18650 battery holder", (77, 41, 20), (0, 2, 13)),
+    ("bms", "2S BMS board", (45, 3.5, 16), (0, 24.5, 12)),
+    ("pca9685", "PCA9685 + servo plugs", (62.5, 25.4, 22), (0, -6, 34)),
+    ("buck_a", "5 V converter (servos)", (22, 17, 6), (27, 15, 49)),
+    ("buck_b", "5 V converter (electronics)", (22, 17, 6), (-27, 15, 49)),
+    ("speaker", "28 mm speaker", (28, 28, 5), (0, 0, 54)),
+    ("amp", "MAX98357A amplifier + pins", (18, 18, 10), (-26, -12, 51)),
+    ("imu", "MPU6050 + pins", (21, 16, 8), (26, -12, 50)),
+    ("capacitor", "1000 uF capacitor", (20, 10, 10), (0, -19, 51)),
+    ("charger", "USB-C charger board", (26, 17, 5), (20, mp.BACK_PORT_Y, 4.5)),
+    ("switch", "Power switch", (8.6, 4, 7), (-20, mp.BACK_PORT_Y, 3.5)),
+]
+
 I3 = np.eye(3)
 FLIP_Y = np.diag([-1.0, 1.0, -1.0])           # turned around: printed face-down plates
 ROT_FLAT = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]], float)   # model z -> down, model y -> forward
@@ -129,6 +157,12 @@ def build():
     items = []     # (id, label, group, manifold, parent)
     for pid, label, fn, R, t, group in PARTS:
         items.append((pid, label, group, place(fn(), R, t), pid))
+    for eid, label, size, c in HEAD_ELEC:
+        x, y, z = c[0] + HEAD_T[0], c[1] + HEAD_T[1], c[2] + HEAD_T[2]
+        items.append((eid, label, "elec", mp.box(*size, x, y, z - size[2] / 2), eid))
+    for eid, label, size, c in BODY_ELEC:
+        items.append((eid, label, "battery" if eid == "battery" else "elec",
+                      mp.box(*size, c[0], c[1], c[2] - size[2] / 2), eid))
     screws = []
     for sid, label, p, xl, zl, horn_dir, kind, tab_dir in SERVOS:
         p, xl, zl = np.asarray(p, float), np.asarray(xl, float), np.asarray(zl, float)
@@ -184,7 +218,7 @@ def draw(items, path):
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from mpl_toolkits.mplot3d.art3d import Poly3DCollection
-    colours = {"shell": (0.93, 0.93, 0.90), "face": (0.14, 0.15, 0.17), "limb": (0.95, 0.55, 0.20), "joint": (0.42, 0.46, 0.50), "servo": (0.20, 0.32, 0.65), "horn": (0.95, 0.95, 0.95)}
+    colours = {"shell": (0.93, 0.93, 0.90), "face": (0.14, 0.15, 0.17), "limb": (0.95, 0.55, 0.20), "joint": (0.42, 0.46, 0.50), "elec": (0.18, 0.49, 0.31), "battery": (0.23, 0.44, 0.82), "servo": (0.20, 0.32, 0.65), "horn": (0.95, 0.95, 0.95)}
     fig = plt.figure(figsize=(15, 7))
     light = np.array([0.35, 0.6, 0.7]); light /= np.linalg.norm(light)
     views = (("front", 0, 90), ("side (face on the right)", 0, 0), ("from front-left, above", 22, 125), ("back", 0, -90))

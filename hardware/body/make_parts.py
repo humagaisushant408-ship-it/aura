@@ -42,6 +42,8 @@ SERVO_PILOT_D = 2.0   # pilot for the screws supplied with the servo
 
 SCREEN_WINDOW = (42.0, 32.0)  # 2.0-inch ST7789 active area (40.8 x 30.6) + margin
 CAMERA_HOLE_D = 8.0   # OV2640 lens
+CAMERA_MODULE = 8.5   # OV2640 module, square
+CAMERA_POCKET = 2.5   # how deep the module sits in the back of the face plate
 SPEAKER_GRILLE_D = 24.0
 MIC_HOLE_D = 2.0
 
@@ -60,6 +62,7 @@ FACE_T = 4.0          # face plate and body front thickness
 FRONT_ROUND = 2.5     # rounded front edge of the face plate and body front
 SCREEN_Y = -3.0       # screen window centre (below the middle of the head)
 CAMERA_Y = 26.0       # camera hole centre
+BACK_PORT_Y = -28.0   # USB-C and switch holes: low on the back, under the battery holder
 HEAD_SCREWS = [(sx * 36.0, sy * 30.0) for sx in (-1, 1) for sy in (-1, 1)]
 BODY_SCREWS = [(sx * 33.0, 27.0) for sx in (-1, 1)] + [(sx * 39.0, -32.0) for sx in (-1, 1)]
 # ==========================================================================
@@ -182,6 +185,9 @@ def face_plate():
     p = p - rounded(wx + 10, wy + 10, 2, 5, FACE_T - 0.8).translate((0, SCREEN_Y, 0))   # screen frame step
     p = p - cyl(CAMERA_HOLE_D, 10, 0, CAMERA_Y, -1)                                     # camera
     p = p - cyl(CAMERA_HOLE_D + 5, 2, 0, CAMERA_Y, FACE_T - 0.8)                       # lens ring
+    # Square pocket in the back for the OV2640 module (peeled off the board, its ribbon
+    # bent forward), so the lens sits 1.5 mm behind the front and sees the full view.
+    p = p - box(CAMERA_MODULE + FIT, CAMERA_MODULE + FIT, CAMERA_POCKET, 0, CAMERA_Y, -0.01)
     for sx, sy in HEAD_SCREWS:
         p = p - cyl(SCREW_CLEAR_D, 10, sx, sy, -1) - cyl(5.4, 2, sx, sy, FACE_T - 1.6)
     return p
@@ -280,8 +286,8 @@ def body_shell():
     s = s - slot
     for dz in (-SERVO_SCREW_SPACING / 2, SERVO_SCREW_SPACING / 2):
         s = s - hole_y(SERVO_PILOT_D, 10, 0, cz + dz, h / 2 - 6)
-    s = s - box(10.0, 4.5, 10, 20, -20, -1)                     # USB-C charging port (back)
-    s = s - box(9.0, 5.0, 10, -20, -20, -1)                     # power switch (back)
+    s = s - box(10.0, 4.5, 10, 20, BACK_PORT_Y, -1)             # USB-C charging port (back)
+    s = s - box(9.0, 5.0, 10, -20, BACK_PORT_Y, -1)             # power switch (back)
     s = s - hole_y(8.0, 10, 0, 12, h / 2 - 6)                   # neck cable hole (top, behind the servo)
     return s
 

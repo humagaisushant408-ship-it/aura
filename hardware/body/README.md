@@ -3,21 +3,35 @@
 The STL files in `stl/` are ready for any slicer (Cura, PrusaSlicer, Bambu Studio).
 Each part is already in the right position for printing: flat side down.
 
-> **Version 1, not test-printed yet.** Print **one leg (08)** and the **floor plate (07)**
-> first and check that an MG90S servo slides in and its screw holes line up.
-> If it is too tight or loose, change `FIT` (or the servo sizes) at the top of
-> `make_parts.py`, run it again, and print the rest.
+> **Not test-printed yet. Print in two rounds:**
+>
+> 1. **Now: the servo parts** (03 head mount, 04 neck yoke, 07 floor plate, 08 leg ×2,
+>    09 foot ×2). They only depend on the MG90S servo, whose sizes come from its
+>    datasheet. Print one leg first and check that a servo slides in and its screw
+>    holes line up. If it is too tight or loose, change `FIT` at the top of
+>    `make_parts.py`, run it again, and print the rest.
+> 2. **After the electronics arrive: the shells** (01 face plate, 02 head shell,
+>    05 body front, 06 body shell). `assemble.py` checks that every board fits inside,
+>    but it uses typical sizes from the product listings. Measure the real boards
+>    with a ruler, correct the sizes in `HEAD_ELEC` / `BODY_ELEC` in `assemble.py`,
+>    run it again, and print once it reports no clashes.
 
 ## What to print
 
-**Easiest:** send the print shop `EMO_robot_body_print.zip`. Inside it,
-`EMO_robot_body.3mf` holds all 11 pieces, already laid out on two 220 × 220 beds,
-coloured and named. It opens in Bambu Studio, PrusaSlicer, OrcaSlicer and Cura. If the
-slicer shows pieces off the bed, press **Arrange**.
+**Easiest:** send the print shop one zip file.
+
+- **Round 1 (now):** `EMO_print_round1_servo_parts.zip`: the 7 servo pieces on one
+  220 × 220 bed.
+- **Everything:** `EMO_robot_body_print.zip`: all 11 pieces on two beds. Use it for the
+  shells after you have measured the electronics.
+
+Each zip has a `.3mf` file with the pieces already laid out, coloured and named. It
+opens in Bambu Studio, PrusaSlicer, OrcaSlicer and Cura. If the slicer shows pieces
+off the bed, press **Arrange**.
 
 | File | Print | Colour | Size (mm) | Lay it on the bed | Settings | Notes |
 |---|---|---|---|---|---|---|
-| `01_face_plate.stl` | 1 | **Black** | 92 × 80 × 4 | As is: **face up**, flat back on the bed | 2 walls, 20% infill | Screen frame, camera ring, sunk screw heads |
+| `01_face_plate.stl` | 1 | **Black** | 92 × 80 × 4 | As is: **face up**, flat back on the bed | 2 walls, 20% infill | Screen frame, camera ring, sunk screw heads; square camera pocket in the back |
 | `02_head_shell.stl` | 1 | White | 92 × 80 × 47 | As is (back down, open side up) | 2 walls, 15% infill | Thin 1.2 mm spot in the top for the touch sensor |
 | `03_head_mount.stl` | 1 | Grey | 20 × 34 × 30 | As is (plate down) | 3 walls, 30% infill | Bolts under the head; tilt horn screws to the arm |
 | `04_neck_yoke.stl` | 1 | Grey | 19 × 35 × 18 | As is (pocket up) | 3 walls, 30% infill | Holds the tilt servo; side face sits on the pan horn |
@@ -74,11 +88,15 @@ the part's screwdriver hole.
 8. **Tilt servo:** into the yoke pocket, shaft to the robot's left. Screw the tabs.
 9. **Head:** bolt the bracket under the head shell (nuts inside). Put a horn on the arm
    (pointing down), press it onto the tilt shaft with the head level, and fit the
-   centre screw through the arm. Screen behind the window, ESP32-S3 with the camera at
-   the top hole, mic at the back hole, touch sensor under the thin top spot.
-10. **Join:** fit the body electronics first (battery against the back wall, PCA9685 and
-    converters above it, speaker behind the grille). Then screw the floor up into the
-    body's side rails with 4 M2.5 screws.
+   centre screw through the arm. Screen behind the window, ESP32-S3 behind the screen.
+   Peel the camera module off the board and press it into the square pocket behind
+   the camera hole (its ribbon bends forward), so the lens sees the full view. Mic at
+   the back hole, touch sensor under the thin top spot.
+10. **Join:** fit the body electronics first. The battery holder stands against the back
+    wall with the BMS on top; the USB-C charger and the switch go below it, in the two
+    low holes in the back. The PCA9685 goes in front of the battery; the speaker,
+    amplifier, gyro, capacitor and the two 5 V converters go just behind the front.
+    Then screw the floor up into the body's side rails with 4 M2.5 screws.
 11. **Close:** face plate (4 screws) and body front (4 screws). Weigh the robot: the target
     is under 400 g.
 
