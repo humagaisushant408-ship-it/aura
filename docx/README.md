@@ -21,3 +21,11 @@
 | `../tools/3d_body/README.md` | Body assembly guide: screws, assembly order, joint movement |
 | SRS online (always the newest): https://claude.ai/artifact/GoxnQW7Qax3QMNWovZFUHC | The live version of the SRS and study guide; the .docx files here are copies from 20 Nov 2026 |
 | 3D assembly guide online: https://claude.ai/artifact/B7HCgKmBCuhPZSzemWfFLC | Rotate the finished robot, 10 assembly steps, every screw |
+
+## Presentation
+
+| File | What it is |
+|---|---|
+| `EMO_Presentation.pdf` | The 20-slide project presentation as a PDF, for printing or sending |
+| `EMO_Presentation.html` | The same presentation as one file: open it in any browser; ← → to move, F for full screen |
+| Online, editable: https://claude.ai/artifact/P83xSfwvYat6Ysatn6BzyT | The original deck, with speaker notes; Share › Export gives PowerPoint |
