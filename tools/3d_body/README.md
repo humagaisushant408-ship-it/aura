@@ -1,4 +1,4 @@
-# EMO robot body — 3D print files (version 1)
+# EMO robot body: design code and assembly guide
 
 The STL files in `stl/` are ready for any slicer (Cura, PrusaSlicer, Bambu Studio).
 Each part is already in the right position for printing: flat side down.
@@ -18,16 +18,15 @@ Each part is already in the right position for printing: flat side down.
 
 ## What to print
 
-**What to give the print shop:** the files in the `print/` folder, one at a time.
+**What to give the 3D printing person:** one folder at the top of the project.
 
-- **`print/1_print_now_servo_parts.zip`:** now. 7 pieces on one 220 × 220 bed.
-- **`print/2_print_later_shells.zip`:** after you've measured the electronics.
-  4 pieces on one bed.
+- **`3D_PRINTING1/`:** now. The 7 servo pieces on one 220 × 220 bed.
+- **`3D_PRINTING2/`:** the 4 shells, after you've measured the electronics. Make it
+  with `python tools/3d_body/package.py 2`.
 
-Each zip has a `.3mf` file with the pieces already laid out, coloured and named. It
-opens in Bambu Studio, PrusaSlicer, OrcaSlicer and Cura. If the slicer shows pieces
-off the bed, press **Arrange**. The zip also has the same parts as separate STL files
-and this guide.
+Each folder has the `.3mf` print file (pieces already laid out, coloured and named;
+opens in Bambu Studio, PrusaSlicer, OrcaSlicer and Cura), the same parts as STL
+files, `PRINT_GUIDE.pdf` for the printer, and `parts_picture.png`.
 
 | File | Print | Colour | Size (mm) | Lay it on the bed | Settings | Notes |
 |---|---|---|---|---|---|---|
@@ -121,8 +120,9 @@ After measuring your parts:
 
 ```bash
 pip install manifold3d trimesh matplotlib
-python hardware/body/make_parts.py     # rebuilds every part (working files in build/)
-python hardware/body/preview.py        # checks them and redraws preview.png
-python hardware/body/assemble.py       # checks everything fits together, redraws assembly.png
-python hardware/body/package.py        # remakes the two zips in print/
+python tools/3d_body/make_parts.py     # rebuilds every part (working files in build/)
+python tools/3d_body/preview.py        # checks them and redraws preview.png
+python tools/3d_body/assemble.py       # checks everything fits together, redraws assembly.png
+python tools/3d_body/package.py 1      # remakes 3D_PRINTING1/ (servo parts)
+python tools/3d_body/package.py 2      # makes 3D_PRINTING2/ (shells), after measuring
 ```

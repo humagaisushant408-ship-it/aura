@@ -1,6 +1,6 @@
 # 🤖 EMO Companion Robot - Project Overview & Demo Guide
 
-The repo holds two software parts, plus the robot's body design in `hardware/`:
+The repo holds two software parts, plus the robot's body: `3D_PRINTING1/` is the folder for the 3D printing person, `tools/3d_body/` is the design code.
 
 1. **Web platform** (`services/` + `frontend/`): login, dashboard, translation, robot expressions. Runs as 6 Docker containers.
 2. **Robot side** (`robot/`): runs on the robot itself. `robot_agent.py` links the robot to the cloud (camera, sensors, chat, commands); `imu.py` is the standalone voice assistant.
@@ -26,10 +26,12 @@ robot/
   voice.py         The agent's voice: Whisper hears a question, Piper says the answer out loud.
   webcam.py        InsightFace face recognition from the webcam.
   requirements.txt Robot-side Python packages (opencv, psutil, websockets, ollama, torch, whisper, ...).
-hardware/
-  shopping_list.md Coupang links for every electronic part.
-  body/            3D-printable body: make_parts.py builds the STLs, assemble.py checks the fit,
-                   package.py makes the two zips in body/print/ for the print shop. README.md = print guide.
+3D_PRINTING1/      Give this folder to the 3D printing person: print file (.3mf), STLs,
+                   PRINT_GUIDE.pdf and a picture of every piece (7 servo parts).
+tools/3d_body/     Body design code: make_parts.py builds the parts, assemble.py checks the fit
+                   (servos, screws, electronics), package.py makes 3D_PRINTING1 / 3D_PRINTING2.
+                   README.md = assembly guide.
+shopping_list.md   Coupang links for every electronic part.
 deploy/nginx/
   nginx.conf       The proxy: ports 80 + 443, WebSockets for /ws and /ws/robot, everything else to the gateway.
   make_dev_cert.py Makes a self-signed certificate for local https (certs/ is git-ignored).

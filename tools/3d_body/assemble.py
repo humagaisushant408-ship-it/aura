@@ -1,11 +1,11 @@
 """
 Put the printed parts and the six servos together in their finished positions.
 
-    python hardware/body/assemble.py [--json OUT.json]
+    python tools/3d_body/assemble.py [--json OUT.json]
 
 * Checks that no two parts overlap (a part that collides with another would not
   go together) and prints the robot's overall size.
-* Draws hardware/body/assembly.png: the finished robot from the front, side and back.
+* Draws tools/3d_body/assembly.png: the finished robot from the front, side and back.
 * With --json, writes every part, servo and screw in robot coordinates for the
   3D assembly guide.
 

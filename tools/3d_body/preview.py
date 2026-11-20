@@ -1,10 +1,10 @@
 """
-Check every STL in hardware/body/build/stl/ and draw a preview sheet.
+Check every STL in tools/3d_body/build/stl/ and draw a preview sheet.
 
-    python hardware/body/preview.py
+    python tools/3d_body/preview.py
 
 Prints whether each part is a closed solid (what slicers need) and writes
-hardware/body/preview.png with every part drawn from two angles.
+tools/3d_body/preview.png with every part drawn from two angles.
 """
 import glob
 import os
