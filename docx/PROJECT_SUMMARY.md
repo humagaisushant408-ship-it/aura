@@ -31,7 +31,8 @@ robot/
 tools/3d_body/     Body design code: make_parts.py builds the parts, assemble.py checks the fit
                    (servos, screws, electronics), package.py makes 3D_PRINTING1.
                    README.md = assembly guide.
-shopping_list.md   Coupang links for every electronic part.
+docx/              All project documents: this summary, the PDF report, the build plan slides,
+                   the Gantt chart and the shopping list (Coupang links for every part).
 deploy/nginx/
   nginx.conf       The proxy: ports 80 + 443, WebSockets for /ws and /ws/robot, everything else to the gateway.
   make_dev_cert.py Makes a self-signed certificate for local https (certs/ is git-ignored).
