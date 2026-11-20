@@ -88,7 +88,6 @@ BODY_ELEC = [  # robot coordinates
 ]
 
 I3 = np.eye(3)
-FLIP_Y = np.diag([-1.0, 1.0, -1.0])           # turned around: printed face-down plates
 ROT_FLAT = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]], float)   # model z -> down, model y -> forward
 ROT_STAND = np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]], float)  # model z -> up, model -y -> forward
 ROT_YOKE = np.array([[0, 0, 1], [1, 0, 0], [0, 1, 0]], float)

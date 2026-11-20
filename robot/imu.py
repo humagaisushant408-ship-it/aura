@@ -1,7 +1,7 @@
-import subprocess, queue
+import queue
 import cv2, ollama
 import numpy as np, sounddevice as sd
-import chromadb, ollama
+import chromadb
 from sentence_transformers import SentenceTransformer
 from faster_whisper import WhisperModel
 from piper import PiperVoice
