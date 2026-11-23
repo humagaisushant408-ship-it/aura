@@ -12,6 +12,7 @@
 | `PROJECT_SUMMARY.md` | Overview of the whole project: every folder, how requests travel, how to run the demo |
 | `companion_robot_build_plan.pptx` | Build plan slides: goals, hardware map, parts, power design, risks |
 | `shopping_list.md` | Coupang links and quantities for every electronic part |
+| `EMO_Cardboard_Prototype.pdf` | Real-size cardboard robot: cover with build steps + 3 A4 cut sheets (36 panels) for 3 mm cardboard; print at 100 %. Made by `tools/3d_body/cardboard.py --t <thickness>` |
 
 ## Documents kept somewhere else
 
