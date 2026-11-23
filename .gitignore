@@ -9,3 +9,9 @@ deploy/nginx/certs/
 robot/voices/
 ~$*
 tools/3d_body/build/
+
+# Wi-Fi names and passwords for the robot
+firmware/emo_robot/wifi_secrets.h
+
+# Face photos for EMO (personal data: stays on the laptop)
+robot/known_faces/
