@@ -26,6 +26,7 @@ Usage:
     python robot/robot_agent.py --simulate               # no hardware: test pattern + fake battery
     python robot/robot_agent.py --voice                  # also listen on the mic and answer out loud
     python robot/robot_agent.py --voice --wake-word emo  # only answer when addressed as "EMO"
+    python robot/robot_agent.py --body                   # use the robot body (ESP32) over Wi-Fi: its camera and face
 
 Environment: EMO_SERVER, EMO_ROBOT_TOKEN, EMO_CAMERA_INDEX, EMO_BRAIN_MODEL, EMO_EYES_MODEL
 Note: a camera can only be opened by one program at a time, so stop this
@@ -56,9 +57,13 @@ try:
 except ImportError:  # brain is optional
     ollama = None
 
+from faces import wants_to_be_remembered   # robot/faces.py (light: no model loaded here)
+
 CLOSE_UNAUTHORIZED = 4401
 BRAIN_MODEL = os.getenv("EMO_BRAIN_MODEL", "llama3.2:3b")   # same as imu.py
 EYES_MODEL = os.getenv("EMO_EYES_MODEL", "qwen3-vl:4b")     # same as imu.py
+GREET_EVERY_S = 300           # greet the same person at most once every 5 minutes
+PERSONALITY_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "personality.txt")
 LOOK_WORDS = ("look", "see", "what is this", "hold", "show", "wearing", "colour", "color")
 EXPRESSION_WORDS = {
     "happy": "happy", "smile": "happy", "joy": "happy",
@@ -104,22 +109,18 @@ def read_cpu_temp() -> float | None:
 
 
 def read_robot_body() -> dict:
-    """Readings from the robot's own hardware (they override the computer's).
-
-    Today this returns nothing, so the dashboard shows the computer's battery.
-    When the robot body is built, return any of these keys and the dashboard
-    shows them automatically - nothing in the cloud needs to change:
-        battery (0-100), charging (True/False), cpu_temp (°C), plus any extra
-        key you like (it is stored in the telemetry history).
-
-    Example: an ESP32 on USB serial printing lines like "BAT 87 1":
-        line = BODY.readline().decode().split()          # BODY: see below
-        if line[:1] == ["BAT"]:
-            return {"battery": int(line[1]), "charging": line[2] == "1"}
-    Example: a battery gauge (INA219 / MAX17048) on a Raspberry Pi's I2C pins:
-        read the voltage with the sensor's library and convert it to a percentage.
-    """
-    return {}
+    """Readings from the robot body over Wi-Fi (robot/body_link.py); they are added to the
+    telemetry the dashboard shows. Empty when no body is used (--body not given)."""
+    if BODY_LINK is None:
+        return {}
+    if not BODY_LINK.connected:
+        return {"body": "searching"}
+    t = BODY_LINK.telemetry
+    data = {"body": "connected", "body_wifi_dbm": t.get("rssi"), "touches": t.get("touches", 0),
+            "tipped": t.get("tipped", False)}
+    if t.get("tilt") is not None:
+        data["tilt"] = t["tilt"]
+    return data
 
 
 class Telemetry:
@@ -224,12 +225,28 @@ class Brain:
         self.warmed = False
         self.lock = threading.Lock()   # answer one message at a time, in order
         self.turns: list[dict] = []    # plain user/assistant turns (no sensor text)
-        self.system = (
-            f"You are {name}, a small desk companion robot, chatting with your owners through a "
-            "web dashboard. Reply in 1-3 short, friendly sentences of plain text. "
-            "Below are your live sensor readings and, sometimes, what your camera sees. Use them "
-            "only when they help answer; never copy, list or quote them back. If no camera "
-            "description is given, you did not look, so never describe what you see.")
+        self._personality = ("", 0.0)   # (text, file time): re-read when the file changes
+
+    # Rules that keep the answers correct; the character itself is in robot/personality.txt.
+    RULES = ("Below are your live sensor readings and, sometimes, what your camera sees. Use them "
+             "only when they help answer; never copy, list or quote them back. If no camera "
+             "description is given, you did not look, so never describe what you see.")
+
+    @property
+    def system(self) -> str:
+        """EMO's personality from robot/personality.txt (edit it any time) plus the rules."""
+        path = PERSONALITY_FILE
+        try:
+            mtime = os.path.getmtime(path)
+            if mtime != self._personality[1]:
+                with open(path, encoding="utf-8") as f:
+                    self._personality = (f.read().strip(), mtime)
+                print(f"[agent] Personality loaded from {os.path.basename(path)}")
+            character = self._personality[0]
+        except OSError:
+            character = (f"You are {self.name}, a small desk companion robot. "
+                         "Reply in 1-3 short, friendly sentences of plain text.")
+        return f"{character}\n\nYou are chatting through the web dashboard or out loud. {self.RULES}"
 
     def refresh(self) -> None:
         if ollama is None or time.time() - self.checked_at < 30:
@@ -310,6 +327,21 @@ class Brain:
                     "so I can't describe what I see yet.")
         return None
 
+    def greet(self, name: str) -> str:
+        """A short greeting for someone EMO just recognised (not stored in the chat history)."""
+        fallback = f"Hey {name}! Good to see you."
+        if self.status != "online":
+            return fallback
+        with self.lock:
+            try:
+                r = ollama.chat(model=BRAIN_MODEL, keep_alive="30m", options={"num_predict": 60}, messages=[
+                    {"role": "system", "content": self.system},
+                    {"role": "user", "content": f"(You just recognised {name} with your camera. "
+                                                "Greet them by name in one short, fun sentence.)"}])
+                return r["message"]["content"].strip() or fallback
+            except Exception:
+                return fallback
+
     def answer(self, text: str, t: dict, camera: Camera) -> tuple[str, bool]:
         """Returns (reply, is_error). Messages are answered strictly one at a time."""
         with self.lock:
@@ -358,30 +390,29 @@ class Brain:
 
 
 # --- Hardware hooks ----------------------------------------------------------
-# The serial link to the robot body (ESP32/Arduino). Once it is plugged in:
-#   import serial                                   # pip install pyserial
-#   BODY = serial.Serial("COM5", 115200, timeout=0.1)  # Linux/Pi: "/dev/ttyUSB0"
-BODY = None
+# The robot body (ESP32-S3) over Wi-Fi: robot/body_link.py. Set in run() with --body.
+BODY_LINK = None
 
 
 def apply_expression(expression: str) -> None:
     """Show the expression on the robot's face screen."""
-    if BODY is not None:
-        BODY.write(f"EXPR {expression}\n".encode())
+    if BODY_LINK is not None:
+        BODY_LINK.set_face(expression)
     print(f"[agent] Expression -> {expression.upper()}")
 
 
 def apply_move(direction: str) -> tuple[str, str]:
     """Drive the robot. Returns (detail, level) for the dashboard log."""
-    if BODY is None:
-        print(f"[agent] Move {direction.upper()} requested (no motor board attached)")
-        return f"Move {direction.upper()} received, but no motor controller is attached yet.", "warn"
-    BODY.write(f"MOVE {direction}\n".encode())
-    return f"Robot moving: {direction.upper()}", "good"
+    if BODY_LINK is None or not BODY_LINK.connected:
+        print(f"[agent] Move {direction.upper()} requested (no robot body connected)")
+        return f"Move {direction.upper()} received, but no robot body is connected.", "warn"
+    BODY_LINK.move(direction)
+    return f"Move {direction.upper()} sent to the robot (walking starts once the servos are fitted).", "warn"
 
 
 # --- Main loop ---------------------------------------------------------------
-async def stream(ws, args, telemetry: Telemetry, camera: Camera, brain: Brain, voice=None):
+async def stream(ws, args, telemetry: Telemetry, camera: Camera, brain: Brain, voice=None,
+                 faces=None):
     async def send(msg: dict):
         await ws.send(json.dumps(msg))
 
@@ -416,6 +447,22 @@ async def stream(ws, args, telemetry: Telemetry, camera: Camera, brain: Brain, v
 
     async def answer_question(text: str, msg_id) -> tuple[str, str | None]:
         """Shared by typed chat and spoken questions. Returns (reply, face changed to)."""
+        name = wants_to_be_remembered(text) if faces else None
+        if name:                                       # "remember me, I'm Sushant"
+            await send({"type": "chat_reply", "id": msg_id,
+                        "text": f"Okay {name}, look at my camera for a few seconds..."})
+            await set_face("curious")
+            saved = await asyncio.to_thread(faces.remember, name, lambda: camera.last_jpeg)
+            if saved:
+                reply = f"Got it, {name}! I took {saved} photos and I will remember your face."
+                await set_face("happy")
+                await send({"type": "event", "log": f"EMO learned the face of {name}.", "level": "good"})
+            else:
+                reply = (f"Sorry {name}, I couldn't see one clear face. Come a little closer to my "
+                         "camera, alone, and ask me again.")
+                await set_face("neutral")
+            await send({"type": "chat_reply", "id": f"{msg_id}-done", "text": reply})
+            return reply, "happy" if saved else None
         expression = brain.detect_expression(text)
         if expression:
             await set_face(expression)
@@ -446,6 +493,24 @@ async def stream(ws, args, telemetry: Telemetry, camera: Camera, brain: Brain, v
             if not changed_to:
                 await set_face("neutral")
 
+    async def face_loop():
+        """Every 1.5 s: who is in front of the camera? Greet people EMO knows (once every 5 minutes)."""
+        greeted: dict[str, float] = {}
+        while True:
+            await asyncio.sleep(1.5)
+            jpeg = camera.last_jpeg
+            if jpeg is None or not faces.people:
+                continue
+            for name, _score in await asyncio.to_thread(faces.identify, jpeg):
+                if name and time.time() - greeted.get(name, 0) > GREET_EVERY_S:
+                    greeted[name] = time.time()
+                    print(f"[faces] I see {name}")
+                    await set_face("happy")
+                    text = await asyncio.to_thread(brain.greet, name)
+                    await send({"type": "chat_reply", "id": f"face-{int(time.time() * 1000)}", "text": text})
+                    await send({"type": "event", "log": f"EMO recognised {name}.", "level": "good"})
+                    await say(text)
+
     async def command_loop():
         async for raw in ws:
             msg = json.loads(raw)
@@ -471,21 +536,39 @@ async def stream(ws, args, telemetry: Telemetry, camera: Camera, brain: Brain, v
         "brain_model": BRAIN_MODEL,
         "voice": f"on ({voice.mouth})" if voice else "off",
         "agent": "robot_agent.py",
+        "body": BODY_LINK.status if BODY_LINK else "none",
+        "faces": ", ".join(faces.people) if faces else "off",
     }})
     tasks = [telemetry_loop(), command_loop()]
     if camera.available:
         tasks.append(camera_loop())
     if voice:
         tasks.append(voice_loop())
+    if faces:
+        tasks.append(face_loop())
     await asyncio.gather(*tasks)
 
 
 async def run(args):
     url = f"{args.server.rstrip('/')}/ws/robot?token={quote(args.token)}"
     telemetry = Telemetry(args.simulate)
-    camera = Camera(-1 if args.no_camera else args.camera, args.width, args.quality, args.simulate)
+    global BODY_LINK
+    if args.body:
+        from body_link import BodyCamera, BodyLink   # robot/body_link.py
+        BODY_LINK = BodyLink(args.body_ip, fps=min(args.fps, 5)).start()   # 5 a second is enough on Wi-Fi
+        camera = BodyCamera(BODY_LINK)                # the robot's own eye
+    else:
+        camera = Camera(-1 if args.no_camera else args.camera, args.width, args.quality, args.simulate)
     brain = Brain(args.name)
     await asyncio.to_thread(brain.refresh)
+    faces = None
+    if not args.no_faces:
+        try:
+            from faces import FaceBook                 # robot/faces.py
+            print("[faces] Loading face recognition...")
+            faces = await asyncio.to_thread(FaceBook)
+        except Exception as e:
+            print(f"[faces] Face recognition off: {e}")
     voice = None
     if args.voice:
         from voice import Voice  # robot/voice.py; loads Whisper (first run downloads it)
@@ -495,6 +578,8 @@ async def run(args):
         level = await asyncio.to_thread(voice.calibrate)
         wake = f" after '{args.wake_word}'" if args.wake_word else ""
         print(f"[voice] Ready (mouth: {voice.mouth}, noise level {level:.3f}). Ask me anything{wake}.")
+    if BODY_LINK is not None:
+        print("[agent] Robot body: looking for it on the Wi-Fi (same network as this laptop)")
     print(f"[agent] Camera: {camera.source} | GPU: {'yes' if _NVIDIA_SMI else 'no'} | "
           f"Brain: {brain.status} | Voice: {voice.mouth if voice else 'off'} | server: {args.server}")
 
@@ -506,7 +591,7 @@ async def run(args):
                                               ping_timeout=20) as ws:
                     print("[agent] Connected to the cloud. Streaming...")
                     backoff = 1
-                    await stream(ws, args, telemetry, camera, brain, voice)
+                    await stream(ws, args, telemetry, camera, brain, voice, faces)
             except websockets.exceptions.ConnectionClosed as e:
                 if e.rcvd and e.rcvd.code == CLOSE_UNAUTHORIZED:
                     sys.exit("[agent] Cloud rejected the robot token. Check --token / EMO_ROBOT_TOKEN.")
@@ -528,6 +613,11 @@ def main():
     p.add_argument("--name", default="EMO-01", help="robot name shown on the dashboard")
     p.add_argument("--camera", type=int, default=int(os.getenv("EMO_CAMERA_INDEX", "0")))
     p.add_argument("--no-camera", action="store_true", help="telemetry only")
+    p.add_argument("--no-faces", action="store_true", help="turn off face recognition")
+    p.add_argument("--body", action="store_true",
+                   help="use the robot body (ESP32) over Wi-Fi: its camera, face, touch and tilt")
+    p.add_argument("--body-ip", default=os.getenv("EMO_BODY_IP"),
+                   help="the robot's address, if finding it automatically fails")
     p.add_argument("--fps", type=float, default=8.0, help="camera frames per second")
     p.add_argument("--width", type=int, default=640, help="max frame width in pixels")
     p.add_argument("--quality", type=int, default=70, help="JPEG quality 1-100")

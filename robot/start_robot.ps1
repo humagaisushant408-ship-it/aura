@@ -2,12 +2,15 @@
 #
 #   powershell -ExecutionPolicy Bypass -File robot\start_robot.ps1          camera + sensors + chat
 #   powershell -ExecutionPolicy Bypass -File robot\start_robot.ps1 -Voice   also answers spoken questions
+#   powershell -ExecutionPolicy Bypass -File robot\start_robot.ps1 -Body    uses the robot body (ESP32) over Wi-Fi
+#                                                                    (its camera and face; same Wi-Fi as the laptop)
 #
 # Reads the robot token from .env.cloud (never printed). Keep this window open:
 # the dashboard shows the robot online only while this runs. Ctrl+C stops it.
 # Run only one agent at a time; two agents keep replacing each other.
 param(
     [switch]$Voice,
+    [switch]$Body,
     [string]$Server = "ws://your-vm.region.cloudapp.azure.com"
 )
 
@@ -26,6 +29,7 @@ $env:EMO_ROBOT_TOKEN = $line.Substring("EMO_ROBOT_TOKEN=".Length).Trim()
 
 $agentArgs = @((Join-Path $root "robot\robot_agent.py"), "--server", $Server)
 if ($Voice) { $agentArgs += "--voice" }
+if ($Body) { $agentArgs += "--body" }
 
 Write-Host "Connecting EMO-01 to $Server  (Ctrl+C to stop)" -ForegroundColor Cyan
 python @agentArgs
