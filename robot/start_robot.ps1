@@ -1,23 +1,31 @@
-# Start the robot agent and connect it to the Azure cloud.
+# Start the robot agent and connect it to the Azure cloud, or to the containers on this laptop.
 #
 #   powershell -ExecutionPolicy Bypass -File robot\start_robot.ps1          camera + sensors + chat
 #   powershell -ExecutionPolicy Bypass -File robot\start_robot.ps1 -Voice   also answers spoken questions
 #   powershell -ExecutionPolicy Bypass -File robot\start_robot.ps1 -Body    uses the robot body (ESP32) over Wi-Fi
 #                                                                    (its camera and face; same Wi-Fi as the laptop)
+#   powershell -ExecutionPolicy Bypass -File robot\start_robot.ps1 -Local   connects to http://localhost instead of Azure
+#                                                                    (run 'docker compose up -d' first; combine with -Body)
 #
-# Reads the robot token from .env.cloud (never printed). Keep this window open:
+# Reads the robot token from .env.cloud, or from .env with -Local (never printed). Keep this window open:
 # the dashboard shows the robot online only while this runs. Ctrl+C stops it.
 # Run only one agent at a time; two agents keep replacing each other.
 param(
     [switch]$Voice,
     [switch]$Body,
+    [switch]$Local,
     [string]$Server = "ws://your-vm.region.cloudapp.azure.com"
 )
 
 $root = Split-Path $PSScriptRoot -Parent
-$envFile = Join-Path $root ".env.cloud"
+if ($Local) {
+    $envFile = Join-Path $root ".env"                 # the token the local containers use
+    if (-not $PSBoundParameters.ContainsKey("Server")) { $Server = "ws://localhost" }
+} else {
+    $envFile = Join-Path $root ".env.cloud"
+}
 if (-not (Test-Path $envFile)) {
-    Write-Host "Missing $envFile. It holds the cloud robot token; copy it from the team's private notes." -ForegroundColor Red
+    Write-Host "Missing $envFile. It holds the robot token; copy it from the team's private notes." -ForegroundColor Red
     exit 1
 }
 $line = Get-Content $envFile | Where-Object { $_ -match '^EMO_ROBOT_TOKEN=' } | Select-Object -First 1
