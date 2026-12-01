@@ -11,6 +11,7 @@ Make 3D_PRINTING1/: the one folder to give the 3D printing person.
                              (.3mf opens in Bambu Studio, PrusaSlicer, OrcaSlicer, Cura)
   STL/                       the same 9 parts as separate STL files
   PRINT_GUIDE.pdf            what to print, how many, colour and settings, with pictures
+  ASSEMBLY_GUIDE.pdf         after printing: where every part goes, the 10 assembly steps, screws
   parts_picture.png          picture of every piece with its name
 """
 import os
@@ -215,6 +216,8 @@ def main():
         shutil.copy(os.path.join(STL, name + ".stl"), os.path.join(out, "STL", f"{name}{suffix}.stl"))
     write_picture(sorted(every), os.path.join(out, "parts_picture.png"), "EMO robot: all 3D printed pieces")
     write_guide(os.path.join(out, "PRINT_GUIDE.pdf"), folder)
+    import assembly_guide
+    assembly_guide.write_guide(os.path.join(out, "ASSEMBLY_GUIDE.pdf"))
     print("wrote", out)
     for root, _, files in os.walk(out):
         for f in sorted(files):

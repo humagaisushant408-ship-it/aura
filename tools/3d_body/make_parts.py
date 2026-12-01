@@ -66,7 +66,13 @@ FACE_T = 4.0          # face plate and body front thickness
 FRONT_ROUND = 2.5     # rounded front edge of the face plate and body front
 SCREEN_Y = -3.0       # screen window centre (below the middle of the head)
 CAMERA_Y = 26.0       # camera hole centre
-BACK_PORT_Y = -28.0   # USB-C and switch holes: low on the back, under the battery holder
+BACK_PORT_Y = -28.0   # power switch hole: low on the back, under the battery holder
+# USB-C charging hole, low in the robot's LEFT side wall near the back. The real charger
+# board (35 x 17.3 mm, USB-C on its short edge) lies flat along that wall, above the
+# corner screw post and under the battery holder; its USB-C sits in this hole.
+USB_SIDE_Y = -25.3    # hole centre height (board bottom at -28.5, plug on top of the board)
+USB_SIDE_Z = 11.65    # hole centre, from the outside of the back wall
+USB_HOLE = (10.5, 5.0)  # USB-C plug socket 8.9 x 3.2 mm + room
 HEAD_SCREWS = [(sx * 36.0, sy * 30.0) for sx in (-1, 1) for sy in (-1, 1)]
 BODY_SCREWS = [(sx * 33.0, 27.0) for sx in (-1, 1)] + [(sx * 39.0, -32.0) for sx in (-1, 1)]
 # ==========================================================================
@@ -290,7 +296,7 @@ def body_shell():
     s = s - slot
     for dz in (-SERVO_SCREW_SPACING / 2, SERVO_SCREW_SPACING / 2):
         s = s - hole_y(SERVO_PILOT_D, 10, 0, cz + dz, h / 2 - 6)
-    s = s - box(10.0, 4.5, 10, 20, BACK_PORT_Y, -1)             # USB-C charging port (back)
+    s = s - box(6.0, USB_HOLE[1], USB_HOLE[0], w / 2 - 1, USB_SIDE_Y, USB_SIDE_Z - USB_HOLE[0] / 2)  # USB-C (left side)
     s = s - box(9.0, 5.0, 10, -20, BACK_PORT_Y, -1)             # power switch (back)
     s = s - hole_y(8.0, 10, 0, 12, h / 2 - 6)                   # neck cable hole (top, behind the servo)
     return s

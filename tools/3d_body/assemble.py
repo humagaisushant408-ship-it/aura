@@ -77,13 +77,16 @@ BODY_ELEC = [  # robot coordinates
     ("battery", "2 x 18650 battery holder", (77, 41, 20), (0, 2, 13)),
     ("bms", "2S BMS board", (45, 3.5, 16), (0, 24.5, 12)),
     ("pca9685", "PCA9685 + servo plugs", (62.5, 25.4, 22), (0, -6, 34)),
-    ("buck_a", "5 V converter (servos)", (22, 17, 6), (27, 15, 49)),
-    ("buck_b", "5 V converter (electronics)", (22, 17, 6), (-27, 15, 49)),
+    # Real part: the two Mini560 PRO converters come joined as one 22 x 35 mm panel;
+    # it stands against the right side wall.
+    ("buck", "2 x 5 V converter (joined panel)", (6, 35, 22), (-39.5, 2, 37)),
     ("speaker", "28 mm speaker", (28, 28, 5), (0, 0, 54)),
     ("amp", "MAX98357A amplifier + pins", (18, 18, 10), (-26, -12, 51)),
     ("imu", "MPU6050 + pins", (21, 16, 8), (26, -12, 50)),
     ("capacitor", "1000 uF capacitor", (20, 10, 10), (0, -19, 51)),
-    ("charger", "USB-C charger board", (26, 17, 5), (20, mp.BACK_PORT_Y, 4.5)),
+    # Real part: 35 x 17.3 mm board, USB-C on its short edge. It lies flat along the left
+    # side wall, its USB-C in the side hole.
+    ("charger", "USB-C charger board", (34, 5.5, 17.3), (26, mp.USB_SIDE_Y - 0.45, mp.USB_SIDE_Z)),
     ("switch", "Power switch", (8.6, 4, 7), (-20, mp.BACK_PORT_Y, 3.5)),
 ]
 

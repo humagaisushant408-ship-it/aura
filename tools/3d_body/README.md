@@ -4,7 +4,9 @@
 the project. It holds all 11 pieces as two print-bed files: bed 1 (servo parts) and
 bed 2 (head and body shells), each opening in Bambu Studio, PrusaSlicer, OrcaSlicer
 and Cura. It also holds the same parts as STL files, `PRINT_GUIDE.pdf` for the
-printer, and `parts_picture.png`.
+printer, `ASSEMBLY_GUIDE.pdf` for after printing (where every part goes, drawn from the
+3D model, plus the 10 steps and the screws; made by `assembly_guide.py`), and
+`parts_picture.png`.
 
 > **Not test-printed yet.**
 > - Ask for **one leg first** and check that a servo slides in and its screw holes
@@ -37,7 +39,7 @@ A walking gait needs about 20–30° at the hips and ankles.
 | `03_head_mount.stl` | 1 | Grey | 20 × 34 × 36 | As is (plate down) | 3 walls, 30% infill | Bolts under the head; tilt horn screws to the arm |
 | `04_neck_yoke.stl` | 1 | Grey | 19 × 35 × 18 | As is (pocket up) | 3 walls, 30% infill | Holds the tilt servo; side face sits on the pan horn |
 | `05_body_front.stl` | 1 | White | 90 × 76 × 4 | As is: **face up**, flat back on the bed | 2 walls, 20% infill | Speaker grille with a ring around it |
-| `06_body_shell.stl` | 1 | White | 90 × 76 × 57 | As is (back down, open side up) | 2 walls, 15% infill | Pan servo slot on top; USB-C and switch holes in the back |
+| `06_body_shell.stl` | 1 | White | 90 × 76 × 57 | As is (back down, open side up) | 2 walls, 15% infill | Pan servo slot on top; switch hole in the back; USB-C charging hole low in the left side, near the back |
 | `07_floor_plate.stl` | 1 | White | 90 × 57 × 3 | As is | 3 walls, 30% infill | Two hip servo slots |
 | `08_leg.stl` | **2** | Orange | 28 × 28 × 34 | As is (standing up) | 3 walls, 30% infill | Ankle servo pocket in front; hip horn mount on top; bevelled bottom edges |
 | `09_foot.stl` | **2** | Orange | 34 × 52 × 42 | As is (plate down) | 3 walls, 30% infill | Glue rubber pads underneath |
@@ -94,9 +96,12 @@ the part's screwdriver hole.
    the camera hole (its ribbon bends forward), so the lens sees the full view. Mic at
    the back hole, touch sensor under the thin top spot.
 10. **Join:** fit the body electronics first. The battery holder stands against the back
-    wall with the BMS on top; the USB-C charger and the switch go below it, in the two
-    low holes in the back. The PCA9685 goes in front of the battery; the speaker,
-    amplifier, gyro, capacitor and the two 5 V converters go just behind the front.
+    wall with the BMS on top. The switch goes below it, in the low hole in the back. The
+    USB-C charger lies flat along the robot's left side wall, low and near the back
+    (above the corner screw post), with its USB-C in the side hole; hot-glue it there.
+    The PCA9685 goes in front of the battery. The joined pair of 5 V converters stands
+    against the right side wall. The speaker, amplifier, gyro and capacitor go just
+    behind the front.
     Then screw the floor up into the body's side rails with 4 M2.5 screws.
 11. **Close:** face plate (4 screws) and body front (4 screws). Weigh the robot: the target
     is under 400 g.
@@ -116,6 +121,12 @@ sunk screw heads, and the legs and feet are rounded. The finished robot is
 **256 mm tall, 92 mm wide and 61 mm deep**. The ankle sits 22 mm above the foot, the leg's
 bottom side edges are bevelled, and the head sits 22 mm above the tilt shaft, so the
 feet can tilt and the head can nod.
+
+Version 3 (1 Dec 2026) fits the real parts. The real USB-C charger is 35 × 17.3 mm
+with its socket on the short edge, so it could not reach the old back hole without
+hitting the left hip servo. Its hole moved to the left side wall, low near the back.
+The two Mini560 converters came joined as one 22 × 35 mm panel, which stands against
+the right side wall. Only `06_body_shell` changed; every other part is the same.
 
 ## Changing a part
 
