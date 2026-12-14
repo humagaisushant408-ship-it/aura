@@ -94,6 +94,7 @@ def render(ax, parts, new=(), elev=18, azim=60, ghost=(), offsets=None, pale=0.5
     ax.set_proj_type("ortho")
     ax.view_init(elev=elev, azim=-azim)
     ax.set_axis_off()
+    ax.computed_zorder = False      # wires drawn after the parts stay on top
 
 
 def screen_xy(ax, p):
@@ -106,3 +107,12 @@ def screen_xy(ax, p):
 def centre_of(pid, offset=(0, 0, 0)):
     bb = np.asarray(model()[pid][3].bounding_box(), float).reshape(2, 3)
     return bb.mean(0) + np.asarray(offset, float)
+
+
+def route(ax, pts, colour, lw=2.6, ls="-"):
+    """A wire drawn through the given robot-coordinate points, on top of the parts."""
+    import numpy as _np
+    P = _np.asarray(pts, float)
+    ax.plot(P[:, 0], -P[:, 2], P[:, 1], color="white", lw=lw + 2.2, solid_capstyle="round", zorder=20)
+    ax.plot(P[:, 0], -P[:, 2], P[:, 1], color=colour, lw=lw, ls=ls, solid_capstyle="round", zorder=21)
+    ax.plot([P[-1, 0]], [-P[-1, 2]], [P[-1, 1]], "o", color=colour, ms=lw * 2.0, zorder=22)

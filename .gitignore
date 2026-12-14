@@ -15,3 +15,6 @@ firmware/emo_robot/wifi_secrets.h
 
 # Face photos for EMO (personal data: stays on the laptop)
 robot/known_faces/
+
+# Arduino build output
+firmware/*/build/

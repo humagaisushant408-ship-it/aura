@@ -63,3 +63,14 @@
 #define SERVO_MIN_US  500   // 0 degrees
 #define SERVO_MAX_US 2500   // 180 degrees
 #define SERVO_TEST_SWING 30 // the servo test moves only 90 +/- 30 degrees, safe on the frame
+// Trim in degrees, added to every angle, for a horn that sits a little crooked on its
+// shaft (the spline teeth only allow 18-degree steps). Find it with key p.
+#define SERVO_TRIM { 0, 0, 0, 0, 6, 0 }
+// Which PCA9685 channel each servo is plugged into (servo order as SERVO_NAMES).
+#define SERVO_CHANNELS { 4, 5, 6, 7, 8, 9 }   // the servos plug into channels 4-9 (moved from 0-5)
+// 1 or -1 per servo: -1 flips which way it turns (if a joint moves the wrong way in the walk).
+#define SERVO_DIR  { 1, 1, 1, 1, 1, 1 }
+// Walk test (key k): hips twist the legs, ankles tilt the feet to lean, ankles lead by 90 degrees.
+#define WALK_HIP_AMP    30    // degrees each way (Otto-style walk)
+#define WALK_ANKLE_AMP  20    // degrees each way: lean to lift the other foot
+#define WALK_PERIOD_MS 1000   // one full step cycle: a quick rock lifts the foot

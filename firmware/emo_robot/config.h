@@ -41,8 +41,11 @@
 #define PIN_LCD_CS     14
 #define PIN_LCD_DC      2   // the IO2 LED just flickers while the screen updates
 #define PIN_LCD_BL     48   // backlight on (BLK); the board's "48" light may glow too, harmless
-#define LCD_W         240
-#define LCD_H         320
+// The screen sits sideways in the face: landscape, so the two eyes are side by side.
+// If the eyes come out upside down, change LCD_MADCTL to 0xA0.
+#define LCD_MADCTL   0xA0   // 0x60 landscape, 0xA0 landscape turned round, 0x00 or 0xC0 portrait
+#define LCD_W         320
+#define LCD_H         240
 
 // ---- Sound (I2S): the mic and the amplifier share the clock pins ----
 #define PIN_I2S_BCLK   39   // mic SCK + amp BCLK
@@ -50,6 +53,8 @@
 #define PIN_I2S_DOUT   38   // to amp DIN
 #define PIN_I2S_DIN    41   // from mic SD
 #define SAMPLE_RATE 16000
+#define SPEAKER_VOLUME 1.0f // 0.0 silent .. 1.0 full; the laptop already sends speech at a good level
+#define MIC_GAIN 4          // the mic is quiet: x4 makes normal talking about a third of full scale
 
 // ---- Touch and battery ----
 #define PIN_TOUCH      46   // TTP223 OUT (low when not touched, so the board still boots)
@@ -63,3 +68,17 @@
 #define SERVO_MIN_US  500   // 0 degrees
 #define SERVO_MAX_US 2500   // 180 degrees
 #define SERVO_TEST_SWING 30 // the servo test moves only 90 +/- 30 degrees, safe on the frame
+#define SERVO_TRIM { 0, 0, 0, 0, 6, 0 }   // degrees per servo, the same as firmware/emo_parts_test
+// Which PCA9685 channel each servo is plugged into (servo order as SERVO_NAMES).
+#define SERVO_CHANNELS { 4, 5, 6, 7, 8, 9 }   // the servos plug into channels 4-9 (moved from 0-5)
+
+// ---- Walking (the laptop sends {"cmd":"move","direction":"forward"}) ----
+// Like a person: lean onto one foot first, then swing the other leg forward,
+// with a smooth start and stop. Tested forward walk: ankles lead the hips ("walk A").
+#define WALK_HIP_AMP    34    // degrees each way: how far each leg swings
+#define WALK_ANKLE_AMP  14    // degrees each way: the sideways lean that lifts the other foot
+#define WALK_LEAN_HOLD 0.7f  // 1 = plain sway; lower = rests on each foot longer (more natural, feet lift clear)
+#define WALK_PERIOD_MS 1300   // one full step cycle (left + right)
+#define WALK_STEPS       23   // steps per "move forward": (23 + 1) x 1.3 s = about 31 s of walking
+#define WALK_HEAD_TURN    8   // the head turns a little against the hips, like shoulders do
+#define WALK_HEAD_NOD     4   // and bobs a little with each step
