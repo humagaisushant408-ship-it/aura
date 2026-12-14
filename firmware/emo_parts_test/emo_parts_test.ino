@@ -283,62 +283,78 @@ void testTilt() {
 // --------------------------------------------------------------- 7 + 8 sound (I2S)
 I2SClass i2s;
 bool i2sReady = false;
+bool i2sStereo = false;
 
-bool soundBegin() {
-  if (i2sReady) return true;
+bool soundBegin(bool stereo = false) {           // stereo for the mic test (listens on both channels)
+  if (i2sReady && i2sStereo == stereo) return true;
+  if (i2sReady) { i2s.end(); i2sReady = false; }
   i2s.setPins(PIN_I2S_BCLK, PIN_I2S_WS, PIN_I2S_DOUT, PIN_I2S_DIN);
-  i2sReady = i2s.begin(I2S_MODE_STD, SAMPLE_RATE, I2S_DATA_BIT_WIDTH_32BIT, I2S_SLOT_MODE_MONO, I2S_STD_SLOT_LEFT);
+  i2sReady = stereo ? i2s.begin(I2S_MODE_STD, SAMPLE_RATE, I2S_DATA_BIT_WIDTH_32BIT, I2S_SLOT_MODE_STEREO)
+                    : i2s.begin(I2S_MODE_STD, SAMPLE_RATE, I2S_DATA_BIT_WIDTH_32BIT, I2S_SLOT_MODE_MONO, I2S_STD_SLOT_LEFT);
+  i2sStereo = stereo;
   if (!i2sReady) result(false, "sound (I2S) did not start");
   return i2sReady;
 }
 
 void testMic() {
   Serial.println("\n== 7. Microphone (5 seconds: stay quiet, then talk or clap) ==");
-  if (!soundBegin()) return;
-  static int32_t buf[512];
-  float quiet = 1e9, loud = 0;
+  if (!soundBegin(true)) return;
+  static int32_t buf[1024];                        // left, right, left, right, ...
+  float quiet = 1e9, loud = 0, loudR = 0;
+  int32_t rawL = 0, rawR = 0;
   uint32_t end = millis() + 5000;
   while (millis() < end) {
-    size_t n = i2s.readBytes((char *)buf, sizeof(buf)) / 4;
+    size_t n = i2s.readBytes((char *)buf, sizeof(buf)) / 8;   // frames
     if (!n) continue;
-    double sum = 0;
-    for (size_t i = 0; i < n; i++) { float s = (buf[i] >> 8) / 8388608.0f; sum += s * s; }
-    float level = sqrtf(sum / n) * 1000;              // 0..1000
+    double sumL = 0, sumR = 0;
+    for (size_t i = 0; i < n; i++) {
+      float l = (buf[2 * i] >> 8) / 8388608.0f, r = (buf[2 * i + 1] >> 8) / 8388608.0f;
+      sumL += l * l; sumR += r * r;
+    }
+    rawL = buf[0]; rawR = buf[1];
+    float level = sqrtf(sumL / n) * 1000, levelR = sqrtf(sumR / n) * 1000;   // 0..1000
     quiet = fminf(quiet, level);
     loud = fmaxf(loud, level);
-    int bar = constrain((int)(level / 5), 0, 50);
-    Serial.printf("  %6.1f |", level);
+    loudR = fmaxf(loudR, levelR);
+    int bar = constrain((int)(fmaxf(level, levelR) / 5), 0, 50);
+    Serial.printf("  left %6.1f  right %6.1f |", level, levelR);
     for (int i = 0; i < bar; i++) Serial.print('#');
     Serial.println();
     delay(100);
   }
-  Serial.printf("  quietest %.1f, loudest %.1f\n", quiet, loud);
-  result(loud > 0.5f, "mic gives sound (all 0 = check SD wire, L/R to GND, VDD to 3V3)");
-  result(loud > quiet * 3, "talking is clearly louder than silence");
+  Serial.printf("  quietest %.1f, loudest %.1f (left); loudest %.1f (right); last raw 0x%08lX / 0x%08lX\n",
+                quiet, loud, loudR, (unsigned long)rawL, (unsigned long)rawR);
+  if (loudR > 0.5f && loud <= 0.5f)
+    Serial.println("  Sound only on the RIGHT channel: the mic's L/R pin is not on GND. Check that wire.");
+  if (loud <= 0.5f && loudR <= 0.5f)
+    Serial.println("  No sound on either channel: check VDD (3V3), GND, SCK (39), WS (40), SD (41) and the solder joints.");
+  result(loud > 0.5f, "mic gives sound on the left channel");
+  result(loud > quiet * 3 && loud > 0.5f, "talking is clearly louder than silence");
 }
 
-void playTone(float hz, int ms, float volume) {
-  static int32_t buf[256];
+void playTone(float hz, int ms, float volume) {   // the same sound on the left and right channel
+  static int32_t buf[512];                          // left, right, left, right, ...
   int total = SAMPLE_RATE * ms / 1000;
   float phase = 0, step = 2 * PI * hz / SAMPLE_RATE;
   for (int done = 0; done < total; done += 256) {
     int n = min(256, total - done);
     for (int i = 0; i < n; i++) {
-      buf[i] = (int32_t)(sinf(phase) * volume * 2147483647.0f);
+      int32_t s = (int32_t)(sinf(phase) * volume * 2147483647.0f);
+      buf[2 * i] = s; buf[2 * i + 1] = s;
       phase += step;
       if (phase > 2 * PI) phase -= 2 * PI;
     }
-    i2s.write((uint8_t *)buf, n * 4);
+    i2s.write((uint8_t *)buf, n * 8);
   }
 }
 
 void testSpeaker() {
   Serial.println("\n== 8. Speaker ==");
-  if (!soundBegin()) return;
+  if (!soundBegin(true)) return;                    // stereo: works whichever channel the amp plays
   Serial.println("  a beep (440 Hz, 1 second), then three rising notes");
-  playTone(440, 1000, 0.2f);
+  playTone(440, 1000, 0.3f);
   delay(200);
-  playTone(523, 200, 0.2f); playTone(659, 200, 0.2f); playTone(784, 400, 0.2f);
+  playTone(523, 200, 0.3f); playTone(659, 200, 0.3f); playTone(784, 400, 0.3f);
   playTone(0, 100, 0);
   Serial.println("  Did you hear it? Silent: check DIN, BCLK, LRC, VIN to 5V, GND, speaker wires.");
 }
@@ -390,9 +406,13 @@ void servoPulse(int ch, int us) {                   // us = 0 turns the channel 
   Wire.endTransmission();
 }
 
+static int servoTrim[SERVO_COUNT] = SERVO_TRIM;
+static const int servoDir[SERVO_COUNT] = SERVO_DIR;
+static const int servoChannel[SERVO_COUNT] = SERVO_CHANNELS;
+
 void servoAngle(int ch, int deg) {
-  deg = constrain(deg, 0, 180);
-  servoPulse(ch, SERVO_MIN_US + (SERVO_MAX_US - SERVO_MIN_US) * deg / 180);
+  deg = constrain(90 + servoDir[ch] * (deg - 90) + servoTrim[ch], 0, 180);
+  servoPulse(servoChannel[ch], SERVO_MIN_US + (SERVO_MAX_US - SERVO_MIN_US) * deg / 180);   // servo -> its board channel
 }
 
 void servosCentre() {
@@ -433,6 +453,63 @@ void testServo() {
   Serial.println("  servos must run from the servo 5 V converter with the 1000 uF capacitor, GND shared.");
 }
 
+// p, channel, then + or - to nudge that servo 2 degrees at a time (trim finder).
+// Any other key ends and prints the trim to put in SERVO_TRIM in config.h.
+void trimServo() {
+  Serial.println("\n== p. Trim one servo ==");
+  Serial.print("  Which channel (0-5)? ");
+  int ch = readKey() - '0';
+  if (ch < 0 || ch >= SERVO_COUNT) { Serial.println("\n  not a servo number"); return; }
+  Serial.printf("%d %s\n", ch, servoNames[ch]);
+  if (!pcaBegin()) return;
+  Serial.println("  + / - moves it 2 degrees. Any other key ends.");
+  servoAngle(ch, 90);
+  while (true) {
+    char k = readKey();
+    if (k == '+') servoTrim[ch] += 2;
+    else if (k == '-') servoTrim[ch] -= 2;
+    else break;
+    servoTrim[ch] = constrain(servoTrim[ch], -40, 40);
+    servoAngle(ch, 90);
+    Serial.printf("  trim %d\n", servoTrim[ch]);
+  }
+  Serial.printf("  %s trim = %d (kept until the board restarts)\n", servoNames[ch], servoTrim[ch]);
+}
+
+// --------------------------------------------------------------- k walk
+// Moves the hips and ankles as sine waves for some cycles, easing in and out.
+// Returns false if a key stopped it.
+bool oscillate(int hipAmp, int ankleAmp, int cycles, int lead = 1) {
+  const float T = WALK_PERIOD_MS, total = T * cycles;
+  uint32_t t0 = millis();
+  while (millis() - t0 < total) {
+    if (keyPressed()) return false;
+    float t = millis() - t0;
+    float ease = min(1.0f, min(t / T, (total - t) / T));   // grow over the first cycle, shrink over the last
+    float ph = 2 * PI * t / T;
+    int hip = lroundf(ease * hipAmp * sinf(ph));
+    int ankle = lroundf(ease * ankleAmp * sinf(ph + lead * PI / 2));   // ankles lead (1) or follow (-1) the hips by 90
+    servoAngle(0, 90 + hip);   servoAngle(1, 90 + hip);
+    servoAngle(2, 90 + ankle); servoAngle(3, 90 + ankle);
+    delay(20);
+  }
+  return true;
+}
+
+void walkTest() {
+  Serial.println("\n== k. Walk test (hips + ankles) ==");
+  if (!pcaBegin()) return;
+  Serial.println("  EMO on the floor, a hand ready to catch it. Any key stops.");
+  for (int ch = 0; ch < 4; ch++) { servoAngle(ch, 90); delay(200); }
+  delay(1500);
+  Serial.println("  1/3 rock side to side (ankles only), 2 times");
+  bool ok = oscillate(0, WALK_ANKLE_AMP, 2);
+  if (ok) { delay(2000); Serial.println("  2/3 walk A (ankles lead the hips), 6 steps"); ok = oscillate(WALK_HIP_AMP, WALK_ANKLE_AMP, 6, 1); }
+  if (ok) { delay(3000); Serial.println("  3/3 walk B (ankles follow the hips), 6 steps"); ok = oscillate(WALK_HIP_AMP, WALK_ANKLE_AMP, 6, -1); }
+  for (int ch = 0; ch < 4; ch++) servoAngle(ch, 90);
+  Serial.println(ok ? "  Done, standing at 90." : "  Stopped, standing at 90.");
+}
+
 // --------------------------------------------------------------- w Wi-Fi
 void testWifi() {
   Serial.println("\n== w. Wi-Fi scan ==");
@@ -452,7 +529,8 @@ void menu() {
   Serial.println(" 4 camera       5 touch        6 tilt sensor");
   Serial.println(" 7 microphone   8 speaker      9 battery");
   Serial.println(" w Wi-Fi        s one servo    c servos to 90");
-  Serial.println(" o servos off   a run 1,2,4,9,w   ? this menu");
+  Serial.println(" o servos off   p trim a servo  k walk test");
+  Serial.println(" a run 1,2,4,9,w");
   Serial.println("================================================");
   Serial.print("Type a key: ");
 }
@@ -481,6 +559,8 @@ void loop() {
     case 's': case 'S': testServo(); break;
     case 'c': case 'C': servosCentre(); break;
     case 'o': case 'O': servosOff(); break;
+    case 'p': case 'P': trimServo(); break;
+    case 'k': case 'K': walkTest(); break;
     case 'a': case 'A': testBoard(); testI2C(); testCamera(); testBattery(); testWifi(); break;
     default: break;
   }

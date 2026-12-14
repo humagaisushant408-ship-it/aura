@@ -63,6 +63,53 @@ CLOSE_UNAUTHORIZED = 4401
 BRAIN_MODEL = os.getenv("EMO_BRAIN_MODEL", "llama3.2:3b")   # same as imu.py
 EYES_MODEL = os.getenv("EMO_EYES_MODEL", "qwen3-vl:4b")     # same as imu.py
 GREET_EVERY_S = 300           # greet the same person at most once every 5 minutes
+GREETED = False   # EMO says hello once when it comes online
+
+# EMO opens the presentation: say or type "EMO, introduce yourself" (or "start the presentation").
+INTRO_WORDS = ("introduce yourself", "start the presentation", "start presentation",
+               "present yourself", "begin the presentation")
+INTRO = ("Hello Professor Musa, and hello everyone! "
+         "I am EMO, a little desk companion robot, built by Team EMO at Dongshin University. "
+         "Let me tell you about myself. "
+         "My body has an E S P thirty-two board with a camera, a screen for my eyes, "
+         "a microphone, a speaker, and six motors, so I can walk and move my head. "
+         "My brain runs on my team's laptop. Whisper helps me listen, Llama helps me think, "
+         "and Piper gives me this voice. "
+         "And right now I am connected to the cloud, on Microsoft Azure, "
+         "so anyone can watch me and talk to me from a web dashboard. "
+         "I am one robot for two courses: cloud computing, and embedded systems. "
+         "My team will now tell you how they built me. Over to you, Suzit!")
+
+
+# The same introduction in Korean, said with the Windows Korean voice (Heami).
+# Type "자기소개" (or "introduce yourself in Korean") in the dashboard chat.
+KO_INTRO_WORDS = ("자기소개", "소개해", "소개 해", "in korean")
+KO_INTRO = ("안녕하세요, 무사 교수님, 그리고 여러분! 저는 동신대학교 EMO 팀이 만든 작은 책상 친구 로봇, 에모입니다. "
+            "제 소개를 해 드릴게요. "
+            "제 몸에는 ESP32 보드가 있고, 카메라, 눈을 보여 주는 화면, 마이크, 스피커, "
+            "그리고 여섯 개의 모터가 있어서 걷고 고개를 움직일 수 있어요. "
+            "제 두뇌는 팀의 노트북에서 작동해요. 위스퍼는 제가 듣도록 도와주고, 라마는 생각하도록 도와주고, "
+            "파이퍼는 제 목소리를 만들어 줘요. "
+            "그리고 지금 저는 마이크로소프트 애저 클라우드에 연결되어 있어서, "
+            "누구나 웹 대시보드에서 저를 보고 저와 대화할 수 있어요. "
+            "저는 두 과목, 클라우드 컴퓨팅과 임베디드 시스템을 위한 하나의 로봇이에요. "
+            "이제 팀원들이 저를 어떻게 만들었는지 설명해 드릴 거예요. 수짓, 부탁해요!")
+
+
+def wants_korean_intro(text: str) -> bool:
+    q = text.lower()
+    return any(w in q for w in KO_INTRO_WORDS)
+
+
+def wants_walk(text: str) -> bool:
+    """'EMO, walk' / 'show us how you walk': EMO says so first, then walks."""
+    q = text.lower()
+    return "walk" in q and "stop" not in q
+
+
+def wants_intro(text: str) -> bool:
+    q = text.lower()
+    return any(w in q for w in INTRO_WORDS)
 PERSONALITY_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "personality.txt")
 LOOK_WORDS = ("look", "see", "what is this", "hold", "show", "wearing", "colour", "color")
 EXPRESSION_WORDS = {
@@ -120,6 +167,10 @@ def read_robot_body() -> dict:
             "tipped": t.get("tipped", False)}
     if t.get("tilt") is not None:
         data["tilt"] = t["tilt"]
+    if t.get("battery") is not None:              # EMO's own battery replaces the laptop's
+        data["battery"] = t["battery"]
+        data["battery_v"] = t.get("battery_v")
+        data["charging"] = False                  # the robot can't tell yet
     return data
 
 
@@ -407,7 +458,7 @@ def apply_move(direction: str) -> tuple[str, str]:
         print(f"[agent] Move {direction.upper()} requested (no robot body connected)")
         return f"Move {direction.upper()} received, but no robot body is connected.", "warn"
     BODY_LINK.move(direction)
-    return f"Move {direction.upper()} sent to the robot (walking starts once the servos are fitted).", "warn"
+    return f"Move {direction.upper()} sent to the robot.", "info"
 
 
 # --- Main loop ---------------------------------------------------------------
@@ -442,8 +493,23 @@ async def stream(ws, args, telemetry: Telemetry, camera: Camera, brain: Brain, v
 
     async def say(text: str):
         """Speak out loud when voice is on (never blocks the caller)."""
-        if voice:
+        if not voice:
+            return
+        if len(text) < 300:
             await asyncio.to_thread(voice.speak, text)
+            return
+        # Long speeches (the presentation intro) go a few sentences at a time, so each piece
+        # reaches EMO's speaker well within the voice link's 30 s send limit.
+        parts, piece = [], ""
+        for sentence in re.split(r"(?<=[.!?])\s+", text):
+            if piece and len(piece) + len(sentence) > 200:
+                parts.append(piece)
+                piece = ""
+            piece = f"{piece} {sentence}".strip()
+        if piece:
+            parts.append(piece)
+        for part in parts:
+            await asyncio.to_thread(voice.speak, part)
 
     async def answer_question(text: str, msg_id) -> tuple[str, str | None]:
         """Shared by typed chat and spoken questions. Returns (reply, face changed to)."""
@@ -463,6 +529,24 @@ async def stream(ws, args, telemetry: Telemetry, camera: Camera, brain: Brain, v
                 await set_face("neutral")
             await send({"type": "chat_reply", "id": f"{msg_id}-done", "text": reply})
             return reply, "happy" if saved else None
+        if wants_korean_intro(text):                   # the introduction in Korean
+            await set_face("happy")
+            await send({"type": "chat_reply", "id": msg_id, "text": KO_INTRO})
+            if voice and hasattr(voice, "speak_korean"):
+                await asyncio.to_thread(voice.speak_korean, KO_INTRO)
+            return "", "happy"                         # already spoken
+        if wants_intro(text):                          # EMO opens the presentation
+            await set_face("happy")
+            await send({"type": "chat_reply", "id": msg_id, "text": INTRO})
+            return INTRO, "happy"
+        if wants_walk(text) and BODY_LINK is not None:  # speak first, then walk
+            reply = "Okay! Watch me walk. One small step for a robot!"
+            await set_face("happy")
+            await send({"type": "chat_reply", "id": msg_id, "text": reply})
+            await say(reply)
+            detail, level = apply_move("forward")
+            await send({"type": "event", "log": detail, "level": level})
+            return "", "happy"                         # already spoken
         expression = brain.detect_expression(text)
         if expression:
             await set_face(expression)
@@ -539,7 +623,21 @@ async def stream(ws, args, telemetry: Telemetry, camera: Camera, brain: Brain, v
         "body": BODY_LINK.status if BODY_LINK else "none",
         "faces": ", ".join(faces.people) if faces else "off",
     }})
-    tasks = [telemetry_loop(), command_loop()]
+    async def greet():
+        """Say hello once, out of EMO's own speaker when the body is there."""
+        global GREETED
+        if GREETED or not voice:
+            return
+        for _ in range(40):                            # wait up to 20 s for EMO's voice link
+            if getattr(voice, "on_body", False):
+                break
+            await asyncio.sleep(0.5)
+        GREETED = True
+        await set_face("happy")
+        await say("Hello! EMO is online and ready. Ask me anything!")
+        await set_face("neutral")
+
+    tasks = [telemetry_loop(), command_loop(), greet()]
     if camera.available:
         tasks.append(camera_loop())
     if voice:
@@ -555,7 +653,7 @@ async def run(args):
     global BODY_LINK
     if args.body:
         from body_link import BodyCamera, BodyLink   # robot/body_link.py
-        BODY_LINK = BodyLink(args.body_ip, fps=min(args.fps, 5)).start()   # 5 a second is enough on Wi-Fi
+        BODY_LINK = BodyLink(args.body_ip, fps=min(args.fps, 2)).start()   # 2 a second: leaves Wi-Fi room for the voice
         camera = BodyCamera(BODY_LINK)                # the robot's own eye
     else:
         camera = Camera(-1 if args.no_camera else args.camera, args.width, args.quality, args.simulate)
@@ -573,7 +671,9 @@ async def run(args):
     if args.voice:
         from voice import Voice  # robot/voice.py; loads Whisper (first run downloads it)
         print("[voice] Loading speech recognition...")
-        voice = await asyncio.to_thread(Voice, args.whisper_model, wake_word=args.wake_word)
+        voice = await asyncio.to_thread(Voice, args.whisper_model, wake_word=args.wake_word,
+                                        body=None if args.laptop_voice else BODY_LINK)
+        # EMO's own mic + speaker when --body; the laptop's with --laptop-voice
         print("[voice] Calibrating: stay quiet for 2 seconds...")
         level = await asyncio.to_thread(voice.calibrate)
         wake = f" after '{args.wake_word}'" if args.wake_word else ""
@@ -626,6 +726,8 @@ def main():
                    help="use a test pattern if no camera, and fake battery if none")
     p.add_argument("--voice", action="store_true",
                    help="listen on the microphone and answer out loud (robot/voice.py)")
+    p.add_argument("--laptop-voice", action="store_true",
+                   help="with --body: hear and speak with the laptop's mic and speaker, not EMO's")
     p.add_argument("--wake-word", default=None,
                    help="only answer questions that contain this word, e.g. emo")
     p.add_argument("--whisper-model", default="base.en",

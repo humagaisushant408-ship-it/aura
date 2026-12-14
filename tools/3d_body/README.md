@@ -5,8 +5,9 @@ the project. It holds all 11 pieces as two print-bed files: bed 1 (servo parts) 
 bed 2 (head and body shells), each opening in Bambu Studio, PrusaSlicer, OrcaSlicer
 and Cura. It also holds the same parts as STL files, `PRINT_GUIDE.pdf` for the
 printer, `ASSEMBLY_GUIDE.pdf` for after printing (where every part goes, drawn from the
-3D model, plus the 10 steps and the screws; made by `assembly_guide.py`), and
-`parts_picture.png`.
+3D model, plus the steps and the screws; made by `assembly_guide.py`), `WIRING_GUIDE.pdf`
+(every wire, where it plugs in and its path through the body; made by `wiring_guide.py`),
+and `parts_picture.png`.
 
 > **Not test-printed yet.**
 > - Ask for **one leg first** and check that a servo slides in and its screw holes
