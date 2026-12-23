@@ -22,6 +22,7 @@ Endpoints:
 Run locally:  python main.py   (port 8001, from this directory)
 """
 import os
+import secrets
 from datetime import datetime, timedelta, timezone
 from urllib.parse import quote_plus
 
@@ -37,7 +38,11 @@ SECRET_KEY = os.getenv("EMO_SECRET_KEY", "emo_robot_super_secret_commercial_key_
 ALGORITHM = "HS256"
 TOKEN_TTL_HOURS = int(os.getenv("EMO_TOKEN_TTL_HOURS", "24"))
 ADMIN_USER = os.getenv("EMO_ADMIN_USER", "Sushant")
-ADMIN_PASSWORD = os.getenv("EMO_ADMIN_PASSWORD", "change-me")
+# No default password: without EMO_ADMIN_PASSWORD a random one is made and printed once.
+ADMIN_PASSWORD = os.getenv("EMO_ADMIN_PASSWORD") or ""
+ADMIN_PASSWORD_GENERATED = not ADMIN_PASSWORD
+if ADMIN_PASSWORD_GENERATED:
+    ADMIN_PASSWORD = secrets.token_urlsafe(12)
 ROLES = ("admin", "customer")
 # Default to the repo-root DB regardless of the directory the service starts in.
 _REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -102,8 +107,9 @@ def init_db() -> None:
             db.add(User(username=ADMIN_USER, hashed_password=get_password_hash(ADMIN_PASSWORD),
                         role="admin"))
             print(f"[auth] Created first admin '{ADMIN_USER}'.")
-            if ADMIN_PASSWORD == "change-me":
-                print("[auth] WARNING: default admin password in use. Set EMO_ADMIN_PASSWORD.")
+            if ADMIN_PASSWORD_GENERATED:
+                print(f"[auth] EMO_ADMIN_PASSWORD is not set. One-time admin password: {ADMIN_PASSWORD}")
+                print("[auth] Set EMO_ADMIN_PASSWORD in .env to choose your own.")
         db.commit()
     finally:
         db.close()

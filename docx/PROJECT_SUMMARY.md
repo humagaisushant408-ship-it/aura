@@ -95,7 +95,8 @@ Open http://localhost:8000/ and sign in.
 - Admins promote or demote people in the dashboard's **Admin** tab. It takes effect immediately, even for
   someone already signed in. You can't remove your own admin role, and there is always at least one admin.
 - The first admin is created at startup from `EMO_ADMIN_USER` / `EMO_ADMIN_PASSWORD` (in `.env`)
-  when no admin exists. The dev value is `Sushant` / `change-me`: change it before deploying.
+  when no admin exists. If `EMO_ADMIN_PASSWORD` is not set, the auth service makes a random one-time
+  password and prints it in its log. Always set a strong password in `.env` before deploying.
 - `admin_user` in the current database became admin through an old "admin_ prefix" rule that no longer exists;
   remove its admin role in the Admin tab if it isn't a real admin.
 

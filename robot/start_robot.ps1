@@ -8,7 +8,7 @@
 #   powershell -ExecutionPolicy Bypass -File robot\start_robot.ps1 -Local   connects to http://localhost instead of Azure
 #                                                                    (run 'docker compose up -d' first; combine with -Body)
 #
-# Reads the robot token from .env.cloud, or from .env with -Local (never printed). Keep this window open:
+# Reads the robot token (and EMO_SERVER, the cloud address) from .env.cloud, or the token from .env with -Local (never printed). Keep this window open:
 # the dashboard shows the robot online only while this runs. Ctrl+C stops it.
 # Run only one agent at a time; two agents keep replacing each other.
 param(
@@ -17,7 +17,7 @@ param(
     [switch]$Local,
     [switch]$LaptopVoice,
     [string]$WakeWord = "",
-    [string]$Server = "ws://your-vm.region.cloudapp.azure.com"
+    [string]$Server = ""        # empty: read EMO_SERVER from .env.cloud
 )
 
 $root = Split-Path $PSScriptRoot -Parent
@@ -37,6 +37,14 @@ if (-not $line) {
     exit 1
 }
 $env:EMO_ROBOT_TOKEN = $line.Substring("EMO_ROBOT_TOKEN=".Length).Trim()
+if (-not $Server) {
+    $serverLine = Get-Content $envFile | Where-Object { $_ -match '^EMO_SERVER=' } | Select-Object -First 1
+    if ($serverLine) { $Server = $serverLine.Substring("EMO_SERVER=".Length).Trim() }
+}
+if (-not $Server) {
+    Write-Host "No server address. Add a line EMO_SERVER=ws://<your server> to $envFile, or pass -Server." -ForegroundColor Red
+    exit 1
+}
 
 $agentArgs = @((Join-Path $root "robot\robot_agent.py"), "--server", $Server)
 if ($Voice) { $agentArgs += "--voice" }
